@@ -1,0 +1,11 @@
+# media & generated workspace content (the scaffold folders and READMEs are kept)
+Video_Editing_Workspace/**/*
+!Video_Editing_Workspace/**/
+!Video_Editing_Workspace/**/README.txt
+!Video_Editing_Workspace/**/.gitkeep
+Video_Editing_Workspace/.studio/**
+.DS_Store
+
+# rendered sample media (regenerate with the examples)
+samples/*.mp4
+samples/**/*.mov

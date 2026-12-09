@@ -1,0 +1,42 @@
+# Quality levels: concrete differences in proxy resolution, analysis effort,
+# render settings, review depth and iteration budget.
+draft:
+  preview_scale: 0.5
+  scale_flags: bilinear
+  segment: {vcodec: libx264, crf: 24, preset: ultrafast}
+  final:   {vcodec: libx264, crf: 25, preset: veryfast}
+  analysis_level: quick
+  review: {contact_sheet_frames: 12, dense_around_events: false}
+  max_iterations: 1
+  subpixel_text: false
+
+standard:
+  preview_scale: 0.5
+  scale_flags: bicubic
+  segment: {vcodec: libx264, crf: 16, preset: veryfast}
+  final:   {vcodec: libx264, crf: 19, preset: medium}
+  analysis_level: standard
+  review: {contact_sheet_frames: 20, dense_around_events: true}
+  max_iterations: 2
+  subpixel_text: true
+
+premium:
+  preview_scale: 0.5
+  scale_flags: lanczos
+  segment: {vcodec: libx264, crf: 12, preset: fast}
+  final:   {vcodec: libx264, crf: 16, preset: slow}
+  analysis_level: standard
+  review: {contact_sheet_frames: 24, dense_around_events: true}
+  max_iterations: 3
+  subpixel_text: true
+
+master:
+  preview_scale: 0.5
+  scale_flags: lanczos
+  segment: {vcodec: prores_ks, prores_profile: 3}
+  final:   {vcodec: libx264, crf: 14, preset: slower}
+  also_master_prores: true
+  analysis_level: deep
+  review: {contact_sheet_frames: 32, dense_around_events: true}
+  max_iterations: 3
+  subpixel_text: true

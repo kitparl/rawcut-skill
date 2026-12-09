@@ -1,0 +1,22 @@
+# Creative review — fill AFTER looking at Reports/review_vNNN/{overview,events}.jpg and waveform.png.
+# Scores are judgments (0-5) with evidence (timestamp + what you saw). Omit what you could not observe.
+reviewer: claude (separate review pass)
+scores:
+  narrative_clarity: {score: , evidence: ""}
+  hook: {score: , evidence: ""}
+  pacing: {score: , evidence: ""}
+  clip_selection: {score: , evidence: ""}
+  visual_continuity: {score: , evidence: ""}
+  typography: {score: , evidence: ""}
+  motion_quality: {score: , evidence: ""}
+  sound: {score: , evidence: ""}
+  color: {score: , evidence: ""}
+  reference_alignment: {score: , evidence: ""}
+  brand_fit: {score: , evidence: ""}
+  originality: {score: , evidence: ""}
+  accessibility: {score: , evidence: ""}
+  overall_polish: {score: , evidence: ""}
+critical_failures: []
+issues:
+  # - {id: R1, range: "00:00.0-00:02.0", severity: major, evidence: "", cause: "", fix: "", stages: [EDIT_PLAN]}
+verdict:   # pass | revise

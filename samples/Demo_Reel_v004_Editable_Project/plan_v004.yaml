@@ -1,0 +1,99 @@
+# REVISION DRAFT of v003 → will become v004
+# instruction: keep sentences whole in captions
+# Change only what the instruction requires (protect everything else).
+# REVISION DRAFT of v002 → will become v003
+# instruction: fix music cutting out after dialogue, lower-third safe area, caption phrasing
+# Change only what the instruction requires (protect everything else).
+schema: rawcut.plan/1
+project: Demo_Reel
+title: Demo reel — pipeline exercise
+intent: Exercise cuts, transitions, reframe, J-cut, PiP, graphics, captions, ducking and beat sync.
+output: {profile: vertical, fps: 30, target_duration: 22, max_duration: 30, platform: instagram_reels}
+style:
+  type_system: editorial
+  grade: warm_film
+  match_exposure: true
+video:
+  - id: hook
+    asset: footage/clip_B_mandelbrot.mp4
+    in: 0.5
+    out: 2.6
+    focus: auto
+    punch_in: 1.08
+    audio: mute
+    note: Most visually active shot first (scroll stopper).
+  - id: speech
+    asset: footage/clip_G_speech_en.mp4
+    in: 0.0
+    out: 8.6
+    focus: 0.5
+    transition: {type: dissolve, duration: 0.4}
+    audio: {lead: 0.25}
+    note: Narration carries the middle; J-cut so the voice leads the picture.
+  - id: rotated
+    asset: footage/clip_E_rotated_phone.mov
+    in: 0.5
+    out: 2.5
+    note: Native vertical phone clip (rotation metadata) — no crop needed.
+  - id: vfr
+    asset: footage/clip_F_vfr.mkv
+    in: 0.2
+    out: 2.4
+    fit: blur_fill
+    transition: {type: smooth_left, duration: 0.35}
+    note: VFR source conformed to 30p; blur-fill keeps full frame.
+  - id: photo
+    image: images/photo_shapes.jpg
+    duration: 2.2
+    pan: {from: [0.35, 0.5], to: [0.65, 0.5]}
+    punch_in: {from: 1.0, to: 1.12}
+  - id: endcard
+    color: {gradient: {type: radial, stops: ["#2a241d", "#0d0c0a"]}, vignette: 0.25}
+    duration: 3.0
+    transition: {type: dip_to_black, duration: 0.5}
+overlays:
+  - asset: footage/clip_A_testsrc.mp4
+    in: 1.0
+    out: 3.0
+    at: "@speech+2.4"
+    layout: pip_top_right
+    radius: 0.03
+graphics:
+  - component: title
+    at: 0.25
+    duration: 2.3
+    props: {kicker: "Every morning", text: "The quiet ritual", emphasis: ["quiet"], position: upper}
+  - component: lower_third
+    at: 3.2
+    duration: 3.0
+    props: {name: "Samantha (synthetic voice)", role: "Narrator"}
+  - component: stat
+    at: "@vfr+0.4"
+    duration: 2.0
+    props: {value: 87, suffix: "%", label: "mornings start slow", position: center}
+  - component: end_card
+    at: "@endcard+0.35"
+    end: "@endcard.end"
+    props: {headline: "Make it yours", cta: "Follow for more", handle: "@rawcut.demo"}
+  - component: progress_bar
+    props: {position: top}
+captions:
+  enabled: true
+  source: transcript
+  burn_in: true
+  style: clean
+audio:
+  dialogue: {cleanup: light}
+  music:
+    - asset: Music/synth_120bpm.wav
+      in: 0
+      at: 0
+      gain_db: -8
+      fade_out: 2.0
+      duck: true
+  sfx:
+    - {asset: SFX/whoosh.wav, at: "@vfr-0.15", gain_db: -6}
+  loudness: {integrated_lufs: -14, true_peak_db: -1.0}
+beat_sync: {enabled: true, tolerance: 0.2, grid: beats}
+assumptions:
+  - Synthetic test media; speech is macOS TTS placeholder.

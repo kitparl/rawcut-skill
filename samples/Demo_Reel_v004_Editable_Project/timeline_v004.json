@@ -1,0 +1,629 @@
+{
+  "schema": "rawcut.timeline/1",
+  "project": "Demo_Reel",
+  "version": 4,
+  "parent_version": 3,
+  "created": "2026-12-10T00:18:59+05:30",
+  "title": "Demo reel — pipeline exercise",
+  "intent": "Exercise cuts, transitions, reframe, J-cut, PiP, graphics, captions, ducking and beat sync.",
+  "format": {
+    "width": 1080,
+    "height": 1920,
+    "fps": "30/1",
+    "duration_frames": 561,
+    "sample_rate": 48000,
+    "pix_fmt": "yuv420p",
+    "color": "bt709",
+    "background": "#000000",
+    "label": "9x16"
+  },
+  "style": {
+    "type_system": "editorial",
+    "grade": "warm_film",
+    "match_exposure": true,
+    "platform": "instagram_reels"
+  },
+  "tracks": {
+    "video": [
+      {
+        "note": "Most visually active shot first (scroll stopper).",
+        "fit": "fill",
+        "grade": null,
+        "stabilize": false,
+        "type": "video",
+        "asset_id": "a_704ed232de8a",
+        "path": "01_RAW_CLIPS/Demo_Reel/footage/clip_B_mandelbrot.mp4",
+        "src_in_us": 500000,
+        "src_out_us": 2474000,
+        "speed": 1.0,
+        "speed_ramp": null,
+        "has_audio": true,
+        "source": {
+          "w": 1920,
+          "h": 1080,
+          "fps": "30/1",
+          "hdr": false,
+          "transfer": null,
+          "space": null,
+          "vfr": false
+        },
+        "focus": {
+          "axis": "x",
+          "method": "saliency",
+          "keyframes": [
+            [
+              0.0,
+              0.5704
+            ],
+            [
+              1.75,
+              0.5704
+            ]
+          ],
+          "confidence": 1.0,
+          "samples": 8,
+          "basis": "heuristic"
+        },
+        "id": "hook",
+        "punch_in": {
+          "from": 1.0,
+          "to": 1.08,
+          "ease": "in_out_sine"
+        },
+        "tl_in": 0,
+        "tl_out": 59
+      },
+      {
+        "note": "Narration carries the middle; J-cut so the voice leads the picture.",
+        "fit": "fill",
+        "grade": null,
+        "stabilize": false,
+        "type": "video",
+        "asset_id": "a_a76b4941f5b5",
+        "path": "01_RAW_CLIPS/Demo_Reel/footage/clip_G_speech_en.mp4",
+        "src_in_us": 0,
+        "src_out_us": 8600000,
+        "speed": 1.0,
+        "speed_ramp": null,
+        "has_audio": true,
+        "source": {
+          "w": 1920,
+          "h": 1080,
+          "fps": "30/1",
+          "hdr": false,
+          "transfer": null,
+          "space": null,
+          "vfr": false
+        },
+        "focus": {
+          "axis": "x",
+          "static": 0.5
+        },
+        "id": "speech",
+        "transition_in": {
+          "type": "dissolve",
+          "xfade": "fade",
+          "frames": 12
+        },
+        "tl_in": 47,
+        "tl_out": 305
+      },
+      {
+        "note": "Native vertical phone clip (rotation metadata) — no crop needed.",
+        "fit": "fill",
+        "grade": null,
+        "stabilize": false,
+        "type": "video",
+        "asset_id": "a_f2669585b0e7",
+        "path": "01_RAW_CLIPS/Demo_Reel/footage/clip_E_rotated_phone.mov",
+        "src_in_us": 500000,
+        "src_out_us": 2314333,
+        "speed": 1.0,
+        "speed_ramp": null,
+        "has_audio": false,
+        "source": {
+          "w": 1080,
+          "h": 1920,
+          "fps": "30/1",
+          "hdr": false,
+          "transfer": null,
+          "space": null,
+          "vfr": false
+        },
+        "focus": null,
+        "id": "rotated",
+        "tl_in": 305,
+        "tl_out": 359
+      },
+      {
+        "note": "VFR source conformed to 30p; blur-fill keeps full frame.",
+        "fit": "blur_fill",
+        "grade": null,
+        "stabilize": false,
+        "type": "video",
+        "asset_id": "a_6971c179880b",
+        "path": "01_RAW_CLIPS/Demo_Reel/footage/clip_F_vfr.mkv",
+        "src_in_us": 200000,
+        "src_out_us": 2561333,
+        "speed": 1.0,
+        "speed_ramp": null,
+        "has_audio": false,
+        "source": {
+          "w": 1280,
+          "h": 720,
+          "fps": "60/1",
+          "hdr": false,
+          "transfer": null,
+          "space": null,
+          "vfr": false
+        },
+        "focus": null,
+        "id": "vfr",
+        "transition_in": {
+          "type": "smooth_left",
+          "xfade": "smoothleft",
+          "frames": 10
+        },
+        "tl_in": 349,
+        "tl_out": 420
+      },
+      {
+        "note": null,
+        "fit": "fill",
+        "grade": null,
+        "stabilize": false,
+        "type": "image",
+        "asset_id": "a_4a34ed977e93",
+        "path": "01_RAW_CLIPS/Demo_Reel/images/photo_shapes.jpg",
+        "has_audio": false,
+        "source": {
+          "w": 3000,
+          "h": 2000
+        },
+        "focus": 0.5,
+        "id": "photo",
+        "punch_in": {
+          "from": 1.0,
+          "to": 1.12,
+          "ease": "in_out_sine"
+        },
+        "pan": {
+          "from": [
+            0.35,
+            0.5
+          ],
+          "to": [
+            0.65,
+            0.5
+          ]
+        },
+        "tl_in": 420,
+        "tl_out": 486
+      },
+      {
+        "note": null,
+        "fit": "fill",
+        "grade": null,
+        "stabilize": false,
+        "type": "color",
+        "background": {
+          "gradient": {
+            "type": "radial",
+            "stops": [
+              "#2a241d",
+              "#0d0c0a"
+            ]
+          },
+          "vignette": 0.25
+        },
+        "has_audio": false,
+        "id": "endcard",
+        "transition_in": {
+          "type": "dip_to_black",
+          "xfade": "fadeblack",
+          "frames": 15
+        },
+        "tl_in": 471,
+        "tl_out": 561
+      }
+    ],
+    "overlay": [
+      {
+        "type": "video",
+        "asset_id": "a_dd7c26eeb821",
+        "path": "01_RAW_CLIPS/Demo_Reel/footage/clip_A_testsrc.mp4",
+        "fit": "fill",
+        "grade": null,
+        "layout": {
+          "x": 0.56,
+          "y": 0.08,
+          "w": 0.38,
+          "h": 0.12023437499999999
+        },
+        "radius": 0.03,
+        "note": null,
+        "opacity": 1.0,
+        "src_in_us": 1000000,
+        "src_out_us": 3000000,
+        "speed": 1.0,
+        "source": {
+          "w": 1920,
+          "h": 1080,
+          "fps": "30/1",
+          "hdr": false,
+          "transfer": null,
+          "space": null
+        },
+        "focus": {
+          "axis": "x",
+          "static": 0.5
+        },
+        "tl_in": 119,
+        "tl_out": 179,
+        "id": "o_9878402d"
+      }
+    ],
+    "graphics": [
+      {
+        "id": "g_ae8061e3",
+        "component": "title",
+        "tl_in": 8,
+        "tl_out": 76,
+        "z": 100,
+        "props": {
+          "kicker": "Every morning",
+          "text": "The quiet ritual",
+          "emphasis": [
+            "quiet"
+          ],
+          "position": "upper"
+        },
+        "note": null
+      },
+      {
+        "id": "g_549dc7dc",
+        "component": "lower_third",
+        "tl_in": 96,
+        "tl_out": 186,
+        "z": 101,
+        "props": {
+          "name": "Samantha (synthetic voice)",
+          "role": "Narrator"
+        },
+        "note": null
+      },
+      {
+        "id": "g_4f631236",
+        "component": "stat",
+        "tl_in": 361,
+        "tl_out": 421,
+        "z": 102,
+        "props": {
+          "value": 87,
+          "suffix": "%",
+          "label": "mornings start slow",
+          "position": "center"
+        },
+        "note": null
+      },
+      {
+        "id": "g_8f48b7f1",
+        "component": "end_card",
+        "tl_in": 482,
+        "tl_out": 561,
+        "z": 103,
+        "props": {
+          "headline": "Make it yours",
+          "cta": "Follow for more",
+          "handle": "@rawcut.demo"
+        },
+        "note": null
+      },
+      {
+        "id": "g_527776ae",
+        "component": "progress_bar",
+        "tl_in": 0,
+        "tl_out": 561,
+        "z": 104,
+        "props": {
+          "position": "top"
+        },
+        "note": null
+      }
+    ],
+    "audio": [
+      {
+        "id": "speech_a",
+        "role": "dialogue",
+        "asset_id": "a_a76b4941f5b5",
+        "path": "01_RAW_CLIPS/Demo_Reel/footage/clip_G_speech_en.mp4",
+        "linked": "speech",
+        "src_in_us": 0,
+        "src_out_us": 8600000,
+        "tl_in": 47,
+        "tl_out": 305,
+        "speed": 1.0,
+        "gain_db": 0.0,
+        "fade_in": 0.4,
+        "fade_out": 0.012
+      },
+      {
+        "id": "mus_8f3a8518",
+        "role": "music",
+        "asset_id": "a_3d44ab6b5f33",
+        "path": "03_MISC_ASSETS/Music/synth_120bpm.wav",
+        "src_in_us": 0,
+        "src_out_us": 18700000,
+        "tl_in": 0,
+        "tl_out": 561,
+        "speed": 1.0,
+        "gain_db": -8.0,
+        "fade_in": 0.6,
+        "fade_out": 2.0,
+        "duck": true,
+        "note": null
+      },
+      {
+        "id": "sfx_00ff4e66",
+        "role": "sfx",
+        "asset_id": "a_d61b4712f43c",
+        "path": "03_MISC_ASSETS/SFX/whoosh.wav",
+        "src_in_us": 0,
+        "src_out_us": 600000,
+        "tl_in": 344,
+        "tl_out": 362,
+        "speed": 1.0,
+        "gain_db": -6.0,
+        "fade_in": 0.01,
+        "fade_out": 0.05,
+        "duck": false,
+        "note": null
+      }
+    ]
+  },
+  "captions": {
+    "language": "en",
+    "source": "transcript",
+    "burn_in": true,
+    "style": "clean",
+    "props": {},
+    "cues": [
+      {
+        "start_frame": 47,
+        "end_frame": 126,
+        "text": "This is a short synthetic test of the editing system.",
+        "lines": [
+          "This is a short synthetic",
+          "test of the editing system."
+        ],
+        "words": [
+          {
+            "w": "This",
+            "s_frame": 47,
+            "e_frame": 51,
+            "p": 0.746
+          },
+          {
+            "w": "is",
+            "s_frame": 51,
+            "e_frame": 56,
+            "p": 0.998
+          },
+          {
+            "w": "a",
+            "s_frame": 56,
+            "e_frame": 60,
+            "p": 0.996
+          },
+          {
+            "w": "short",
+            "s_frame": 60,
+            "e_frame": 67,
+            "p": 0.946
+          },
+          {
+            "w": "synthetic",
+            "s_frame": 67,
+            "e_frame": 79,
+            "p": 0.972
+          },
+          {
+            "w": "test",
+            "s_frame": 79,
+            "e_frame": 92,
+            "p": 0.997
+          },
+          {
+            "w": "of",
+            "s_frame": 92,
+            "e_frame": 97,
+            "p": 0.998
+          },
+          {
+            "w": "the",
+            "s_frame": 97,
+            "e_frame": 101,
+            "p": 0.999
+          },
+          {
+            "w": "editing",
+            "s_frame": 101,
+            "e_frame": 110,
+            "p": 0.998
+          },
+          {
+            "w": "system.",
+            "s_frame": 110,
+            "e_frame": 126,
+            "p": 0.999
+          }
+        ]
+      },
+      {
+        "start_frame": 136,
+        "end_frame": 201,
+        "text": "Every morning starts with one small ritual.",
+        "lines": [
+          "Every morning starts",
+          "with one small ritual."
+        ],
+        "words": [
+          {
+            "w": "Every",
+            "s_frame": 136,
+            "e_frame": 143,
+            "p": 0.991
+          },
+          {
+            "w": "morning",
+            "s_frame": 143,
+            "e_frame": 153,
+            "p": 0.987
+          },
+          {
+            "w": "starts",
+            "s_frame": 153,
+            "e_frame": 163,
+            "p": 0.998
+          },
+          {
+            "w": "with",
+            "s_frame": 163,
+            "e_frame": 171,
+            "p": 0.999
+          },
+          {
+            "w": "one",
+            "s_frame": 171,
+            "e_frame": 179,
+            "p": 0.962
+          },
+          {
+            "w": "small",
+            "s_frame": 179,
+            "e_frame": 188,
+            "p": 0.999
+          },
+          {
+            "w": "ritual.",
+            "s_frame": 188,
+            "e_frame": 201,
+            "p": 0.994
+          }
+        ]
+      },
+      {
+        "start_frame": 213,
+        "end_frame": 299,
+        "text": "We slow down, we breathe, and then we make something.",
+        "lines": [
+          "We slow down, we breathe,",
+          "and then we make something."
+        ],
+        "words": [
+          {
+            "w": "We",
+            "s_frame": 213,
+            "e_frame": 217,
+            "p": 0.977
+          },
+          {
+            "w": "slow",
+            "s_frame": 217,
+            "e_frame": 224,
+            "p": 0.995
+          },
+          {
+            "w": "down,",
+            "s_frame": 224,
+            "e_frame": 234,
+            "p": 0.996
+          },
+          {
+            "w": "we",
+            "s_frame": 243,
+            "e_frame": 248,
+            "p": 0.992
+          },
+          {
+            "w": "breathe,",
+            "s_frame": 248,
+            "e_frame": 256,
+            "p": 0.984
+          },
+          {
+            "w": "and",
+            "s_frame": 265,
+            "e_frame": 270,
+            "p": 0.995
+          },
+          {
+            "w": "then",
+            "s_frame": 270,
+            "e_frame": 275,
+            "p": 0.998
+          },
+          {
+            "w": "we",
+            "s_frame": 275,
+            "e_frame": 280,
+            "p": 0.998
+          },
+          {
+            "w": "make",
+            "s_frame": 280,
+            "e_frame": 286,
+            "p": 0.996
+          },
+          {
+            "w": "something.",
+            "s_frame": 286,
+            "e_frame": 299,
+            "p": 0.998
+          }
+        ]
+      }
+    ],
+    "warnings": [],
+    "kind": "accessible"
+  },
+  "audio_settings": {
+    "loudness": {
+      "integrated_lufs": -14,
+      "true_peak_db": -1.0,
+      "lra": 11,
+      "tolerance_lu": 1.0
+    },
+    "dialogue_cleanup": "light",
+    "dialogue_gain_db": 0.0,
+    "ducking": {
+      "enabled": true,
+      "threshold": 0.03,
+      "ratio": 6,
+      "attack_ms": 20,
+      "release_ms": 450
+    },
+    "silent": false
+  },
+  "markers": [],
+  "provenance": {
+    "plan_sha256": "bd83fb79d3eaa2bbb790fb5f5d5386b077dbdca281fe0aa4ff7c6997eb23fd3f",
+    "assumptions": [
+      "Synthetic test media; speech is macOS TTS placeholder."
+    ],
+    "knowledge_applied": [],
+    "notes": [
+      "beat sync: 119.46 BPM grid from 03_MISC_ASSETS/Music/synth_120bpm.wav",
+      "video[0] cut moved -0.126s to beat 1.974",
+      "auto-reframe 01_RAW_CLIPS/Demo_Reel/footage/clip_B_mandelbrot.mp4 0.50-2.47: saliency (2 keyframes, conf 1.0)",
+      "video[2] cut moved -0.186s to beat 11.981",
+      "video[3] cut moved +0.161s to beat 13.978"
+    ]
+  },
+  "validation": {
+    "errors": [],
+    "warnings": [
+      "duration 18.7s differs from target 22s by >10%"
+    ]
+  }
+}

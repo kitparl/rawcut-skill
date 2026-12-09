@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "rawcut.style_profile/1",
+  "title": "reference style profile",
+  "type": "object",
+  "required": [
+    "schema",
+    "references",
+    "summary",
+    "qualitative"
+  ],
+  "properties": {
+    "schema": {
+      "const": "rawcut.style_profile/1"
+    },
+    "summary": {
+      "type": "object"
+    },
+    "references": {
+      "type": "array"
+    },
+    "qualitative": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "required": [
+          "value"
+        ],
+        "properties": {
+          "source": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

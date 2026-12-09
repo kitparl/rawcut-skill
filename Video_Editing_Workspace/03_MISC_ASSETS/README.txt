@@ -1,0 +1,1 @@
+Project assets: 03_MISC_ASSETS/<Project>/. Shared libraries: Music/ SFX/ Voiceovers/ Fonts/ Logos/ Brand_Assets/ Stock_Assets/. Only use music/assets you have rights to; note licenses in a LICENSES.md next to them.

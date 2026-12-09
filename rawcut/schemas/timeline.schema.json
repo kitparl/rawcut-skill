@@ -1,0 +1,222 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "rawcut.timeline/1",
+  "title": "rawcut canonical timeline",
+  "type": "object",
+  "required": [
+    "schema",
+    "project",
+    "version",
+    "format",
+    "tracks"
+  ],
+  "properties": {
+    "schema": {
+      "const": "rawcut.timeline/1"
+    },
+    "project": {
+      "type": "string"
+    },
+    "version": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "parent_version": {
+      "type": [
+        "integer",
+        "null"
+      ]
+    },
+    "format": {
+      "type": "object",
+      "required": [
+        "width",
+        "height",
+        "fps",
+        "duration_frames"
+      ],
+      "properties": {
+        "width": {
+          "type": "integer",
+          "minimum": 2
+        },
+        "height": {
+          "type": "integer",
+          "minimum": 2
+        },
+        "fps": {
+          "type": "string",
+          "pattern": "^[0-9]+/[0-9]+$"
+        },
+        "duration_frames": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "sample_rate": {
+          "type": "integer"
+        }
+      }
+    },
+    "tracks": {
+      "type": "object",
+      "required": [
+        "video",
+        "overlay",
+        "graphics",
+        "audio"
+      ],
+      "properties": {
+        "video": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/vclip"
+          }
+        },
+        "overlay": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/vclip"
+          }
+        },
+        "graphics": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "component",
+              "tl_in",
+              "tl_out",
+              "props"
+            ],
+            "properties": {
+              "tl_in": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "tl_out": {
+                "type": "integer",
+                "minimum": 1
+              }
+            }
+          }
+        },
+        "audio": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "role",
+              "asset_id",
+              "src_in_us",
+              "src_out_us",
+              "tl_in",
+              "tl_out"
+            ],
+            "properties": {
+              "role": {
+                "enum": [
+                  "dialogue",
+                  "music",
+                  "sfx",
+                  "voiceover"
+                ]
+              },
+              "src_in_us": {
+                "type": "integer"
+              },
+              "src_out_us": {
+                "type": "integer"
+              },
+              "tl_in": {
+                "type": "integer"
+              },
+              "tl_out": {
+                "type": "integer"
+              }
+            }
+          }
+        }
+      }
+    },
+    "captions": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "properties": {
+        "cues": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "start_frame",
+              "end_frame",
+              "text"
+            ],
+            "properties": {
+              "start_frame": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "end_frame": {
+                "type": "integer"
+              }
+            }
+          }
+        }
+      }
+    },
+    "provenance": {
+      "type": "object"
+    }
+  },
+  "$defs": {
+    "vclip": {
+      "type": "object",
+      "required": [
+        "id",
+        "type",
+        "tl_in",
+        "tl_out"
+      ],
+      "properties": {
+        "type": {
+          "enum": [
+            "video",
+            "image",
+            "color"
+          ]
+        },
+        "tl_in": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "tl_out": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "src_in_us": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "src_out_us": {
+          "type": "integer"
+        },
+        "speed": {
+          "type": "number"
+        },
+        "transition_in": {
+          "type": "object",
+          "required": [
+            "type",
+            "xfade",
+            "frames"
+          ]
+        }
+      }
+    }
+  }
+}

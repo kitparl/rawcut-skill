@@ -1,0 +1,12 @@
+# Core (required)
+pillow>=11
+numpy>=1.26
+pyyaml>=6
+jsonschema>=4.20
+fonttools>=4.50
+# Optional capabilities (setup.sh installs them by default; omit with --minimal)
+faster-whisper>=1.0        # local ASR with word timestamps
+opencv-python-headless<5   # Haar face detection for reframing (removed in OpenCV 5)
+opentimelineio>=0.17       # editable timeline handoff
+# Dev
+pytest>=8

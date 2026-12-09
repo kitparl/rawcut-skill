@@ -1,0 +1,242 @@
+{
+  "schema": "rawcut.qc/1",
+  "checked_at": "2026-12-10T00:21:44+05:30",
+  "file": "04_OUTPUT/Demo_Reel/Drafts/Demo_Reel_v004_9x16_premium.mp4",
+  "duration": 18.7,
+  "measured_audio": {
+    "integrated_lufs": -13.8,
+    "lra_lu": 2.2,
+    "true_peak_dbfs": -2.9,
+    "sample_peak_dbfs": -2.969811
+  },
+  "detections": {
+    "black": [
+      [
+        15.8,
+        16.133333
+      ]
+    ],
+    "freeze": [
+      [
+        7.166667,
+        9.966667
+      ]
+    ],
+    "silence": []
+  },
+  "checks": [
+    {
+      "id": "T01",
+      "name": "file exists and non-empty",
+      "status": "pass",
+      "severity": "info",
+      "measured": 8703309,
+      "expected": null,
+      "evidence": null
+    },
+    {
+      "id": "T02",
+      "name": "frame size",
+      "status": "pass",
+      "severity": "info",
+      "measured": "1080x1920",
+      "expected": "1080x1920",
+      "evidence": null
+    },
+    {
+      "id": "T03",
+      "name": "frame rate",
+      "status": "pass",
+      "severity": "info",
+      "measured": "30/1",
+      "expected": "30",
+      "evidence": null
+    },
+    {
+      "id": "T04",
+      "name": "duration",
+      "status": "pass",
+      "severity": "info",
+      "measured": 18.7,
+      "expected": 18.7,
+      "evidence": null
+    },
+    {
+      "id": "T05",
+      "name": "codecs h264/aac",
+      "status": "pass",
+      "severity": "info",
+      "measured": "h264/aac",
+      "expected": "h264/aac",
+      "evidence": null
+    },
+    {
+      "id": "T06",
+      "name": "stereo 48 kHz audio",
+      "status": "pass",
+      "severity": "info",
+      "measured": "2ch 48000Hz",
+      "expected": "2ch 48000Hz",
+      "evidence": null
+    },
+    {
+      "id": "T07",
+      "name": "BT.709 color tags",
+      "status": "pass",
+      "severity": "info",
+      "measured": "bt709/bt709",
+      "expected": "bt709/bt709",
+      "evidence": null
+    },
+    {
+      "id": "T08",
+      "name": "full decode without errors",
+      "status": "pass",
+      "severity": "info",
+      "measured": "clean",
+      "expected": null,
+      "evidence": null
+    },
+    {
+      "id": "T09",
+      "name": "no unintended black frames",
+      "status": "pass",
+      "severity": "info",
+      "measured": null,
+      "expected": null,
+      "evidence": "blackdetect d>=0.15s pix_th=0.08 on rendered output; dip-to-black transitions and dark cards excluded"
+    },
+    {
+      "id": "T10",
+      "name": "no unintended frozen footage",
+      "status": "pass",
+      "severity": "info",
+      "measured": null,
+      "expected": null,
+      "evidence": "freezedetect >2s over moving-footage clips; static in source (by analysis, not a render fault): [{'range': [7.17, 9.97], 'clip': 'speech'}]"
+    },
+    {
+      "id": "T11",
+      "name": "integrated loudness",
+      "status": "pass",
+      "severity": "info",
+      "measured": -13.8,
+      "expected": "-14.0±1.0 LUFS",
+      "evidence": null
+    },
+    {
+      "id": "T12",
+      "name": "true peak",
+      "status": "pass",
+      "severity": "info",
+      "measured": -2.9,
+      "expected": "<= -0.5 dBTP",
+      "evidence": null
+    },
+    {
+      "id": "T13",
+      "name": "no sample clipping",
+      "status": "pass",
+      "severity": "info",
+      "measured": -2.969811,
+      "expected": "< -0.05 dBFS",
+      "evidence": null
+    },
+    {
+      "id": "T14",
+      "name": "no unexpected silence under music/VO",
+      "status": "pass",
+      "severity": "info",
+      "measured": null,
+      "expected": null,
+      "evidence": null
+    },
+    {
+      "id": "T15",
+      "name": "audio/video stream lengths match",
+      "status": "pass",
+      "severity": "info",
+      "measured": 18.7,
+      "expected": 18.7,
+      "evidence": "dialogue sync is by construction (same source range per linked clip)"
+    },
+    {
+      "id": "G01",
+      "name": "no missing glyphs (tofu)",
+      "status": "pass",
+      "severity": "info",
+      "measured": null,
+      "expected": null,
+      "evidence": null
+    },
+    {
+      "id": "G02",
+      "name": "text inside platform safe area",
+      "status": "pass",
+      "severity": "info",
+      "measured": null,
+      "expected": [
+        65,
+        211,
+        940,
+        1517
+      ],
+      "evidence": null
+    },
+    {
+      "id": "G03",
+      "name": "text size readable on phone",
+      "status": "pass",
+      "severity": "info",
+      "measured": null,
+      "expected": ">= 28px",
+      "evidence": null
+    },
+    {
+      "id": "G04",
+      "name": "text hold times",
+      "status": "pass",
+      "severity": "info",
+      "measured": null,
+      "expected": null,
+      "evidence": null
+    },
+    {
+      "id": "G06",
+      "name": "no colliding text elements",
+      "status": "pass",
+      "severity": "info",
+      "measured": null,
+      "expected": null,
+      "evidence": null
+    },
+    {
+      "id": "C01",
+      "name": "caption timing/reading speed",
+      "status": "pass",
+      "severity": "info",
+      "measured": 3,
+      "expected": null,
+      "evidence": null
+    },
+    {
+      "id": "D01",
+      "name": "within max duration",
+      "status": "pass",
+      "severity": "info",
+      "measured": 18.7,
+      "expected": 30,
+      "evidence": null
+    }
+  ],
+  "technical_pass": true,
+  "failures": [],
+  "review_packet": {
+    "dir": "04_OUTPUT/Demo_Reel/Reports/review_v004",
+    "overview": "04_OUTPUT/Demo_Reel/Reports/review_v004/overview.jpg",
+    "events": "04_OUTPUT/Demo_Reel/Reports/review_v004/events.jpg",
+    "waveform": "04_OUTPUT/Demo_Reel/Reports/review_v004/waveform.png"
+  },
+  "render": "04_OUTPUT/Demo_Reel/Drafts/Demo_Reel_v004_9x16_premium.mp4",
+  "preview": false
+}

@@ -1,0 +1,57 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "rawcut.inventory/1",
+  "title": "project inventory",
+  "type": "object",
+  "required": [
+    "schema",
+    "project",
+    "assets"
+  ],
+  "properties": {
+    "schema": {
+      "const": "rawcut.inventory/1"
+    },
+    "assets": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "role",
+          "path",
+          "sha256",
+          "status"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^a_[0-9a-f]{12}$"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string"
+          },
+          "sha256": {
+            "type": "string",
+            "minLength": 64,
+            "maxLength": 64
+          },
+          "status": {
+            "enum": [
+              "ok",
+              "decode_error",
+              "unsupported"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

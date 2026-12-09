@@ -1,0 +1,21 @@
+# Optional per-project settings: copy to 01_RAW_CLIPS/<Project>/project.yaml
+# (the explicit current request always overrides this file)
+mode: auto              # auto | directed | reference | precision | generative | revision | analyze | batch
+quality: premium        # draft | standard | premium | master
+platform: instagram_reels
+genre: lifestyle
+brand: null
+client: null
+aspect: vertical
+target_duration: 45
+language: hi            # speech language (null = detect)
+captions: {language: hi, burn_in: true, style: clean}
+permissions:
+  cloud_upload: false
+  paid_generation: false
+  overwrite_existing: false
+review:
+  auto_revision_limit: 3
+  require_user_approval_before_publish: true
+learning:
+  enabled: true

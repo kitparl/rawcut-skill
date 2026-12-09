@@ -1,0 +1,69 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "rawcut.review/1",
+  "title": "recorded creative review",
+  "type": "object",
+  "required": [
+    "schema",
+    "version",
+    "scores",
+    "basis",
+    "creative_pass",
+    "verdict"
+  ],
+  "properties": {
+    "schema": {
+      "const": "rawcut.review/1"
+    },
+    "version": {
+      "type": "integer"
+    },
+    "basis": {
+      "const": "judgment (not measurement)"
+    },
+    "scores": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "required": [
+          "score",
+          "evidence"
+        ],
+        "properties": {
+          "score": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 5
+          },
+          "evidence": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "critical_failures": {
+      "type": "array"
+    },
+    "issues": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "severity",
+          "evidence",
+          "fix"
+        ]
+      }
+    },
+    "creative_pass": {
+      "type": "boolean"
+    },
+    "verdict": {
+      "enum": [
+        "pass",
+        "revise"
+      ]
+    }
+  }
+}

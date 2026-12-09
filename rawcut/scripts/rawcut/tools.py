@@ -1,0 +1,233 @@
+"""Tool discovery and the capability registry.
+
+Nothing here assumes a tool exists: each adapter is probed and recorded with
+availability, version, features, locality and whether it was exercised by tests.
+"""
+from __future__ import annotations
+
+import importlib
+import os
+import platform
+import re
+import shutil
+from functools import lru_cache
+from pathlib import Path
+
+from . import proc
+from .errors import E_TOOL_MISSING, StudioError
+
+FFMPEG_CANDIDATES = [
+    "/opt/homebrew/opt/ffmpeg-full/bin/ffmpeg",  # Homebrew keg-only full build (Apple Silicon)
+    "/usr/local/opt/ffmpeg-full/bin/ffmpeg",     # Homebrew keg-only full build (Intel)
+]
+
+
+@lru_cache(maxsize=1)
+def ffmpeg_path() -> str:
+    env = os.environ.get("RAWCUT_FFMPEG")
+    if env and Path(env).is_file():
+        return env
+    for c in FFMPEG_CANDIDATES:
+        if Path(c).is_file():
+            return c
+    w = shutil.which("ffmpeg")
+    if w:
+        return w
+    raise StudioError(E_TOOL_MISSING, "ffmpeg not found",
+                      "install it: `brew install ffmpeg-full` (macOS) or your distro's ffmpeg; "
+                      "or set RAWCUT_FFMPEG=/path/to/ffmpeg")
+
+
+@lru_cache(maxsize=1)
+def ffprobe_path() -> str:
+    ff = Path(ffmpeg_path())
+    sib = ff.with_name("ffprobe")
+    if sib.is_file():
+        return str(sib)
+    w = shutil.which("ffprobe")
+    if w:
+        return w
+    raise StudioError(E_TOOL_MISSING, "ffprobe not found", "install ffmpeg (ffprobe ships with it)")
+
+
+def ffmpeg_available() -> bool:
+    try:
+        ffmpeg_path()
+        ffprobe_path()
+        return True
+    except StudioError:
+        return False
+
+
+@lru_cache(maxsize=1)
+def ffmpeg_version() -> str:
+    r = proc.run([ffmpeg_path(), "-hide_banner", "-version"], timeout=30)
+    m = re.search(r"ffmpeg version (\S+)", r.out)
+    return m.group(1) if m else "unknown"
+
+
+@lru_cache(maxsize=1)
+def ffmpeg_filters() -> frozenset:
+    r = proc.run([ffmpeg_path(), "-hide_banner", "-filters"], timeout=30)
+    names = set()
+    for line in r.out.splitlines():
+        parts = line.split()
+        if len(parts) >= 3 and re.fullmatch(r"[TSCA.|]{2,4}", parts[0]):
+            names.add(parts[1])
+    return frozenset(names)
+
+
+@lru_cache(maxsize=1)
+def ffmpeg_encoders() -> frozenset:
+    r = proc.run([ffmpeg_path(), "-hide_banner", "-encoders"], timeout=30)
+    names = set()
+    for line in r.out.splitlines():
+        parts = line.split()
+        if len(parts) >= 2 and re.fullmatch(r"[VAS][A-Z.]{5}", parts[0]):
+            names.add(parts[1])
+    return frozenset(names)
+
+
+def has_filter(name: str) -> bool:
+    try:
+        return name in ffmpeg_filters()
+    except StudioError:
+        return False
+
+
+def has_encoder(name: str) -> bool:
+    try:
+        return name in ffmpeg_encoders()
+    except StudioError:
+        return False
+
+
+_DISTS = {"PIL": ["pillow"], "numpy": ["numpy"], "fontTools": ["fonttools"], "yaml": ["PyYAML", "pyyaml"],
+          "jsonschema": ["jsonschema"], "cv2": ["opencv-python-headless", "opencv-python", "opencv-contrib-python"],
+          "faster_whisper": ["faster-whisper"], "opentimelineio": ["opentimelineio"]}
+
+
+def _module_version(mod: str) -> str | None:
+    """Version from package metadata WITHOUT importing (cv2 and PyAV both bundle libavdevice;
+    importing both in one process triggers duplicate-ObjC-class warnings on macOS)."""
+    import importlib.metadata as md
+    import importlib.util
+    if importlib.util.find_spec(mod) is None:
+        return None
+    for dist in _DISTS.get(mod, [mod]):
+        try:
+            return md.version(dist)
+        except md.PackageNotFoundError:
+            continue
+    return "installed"
+
+
+def raqm_available() -> bool:
+    try:
+        from PIL import features
+        return bool(features.check("raqm"))
+    except Exception:
+        return False
+
+
+def macos_say_voices() -> list[str]:
+    if platform.system() != "Darwin" or not shutil.which("say"):
+        return []
+    try:
+        r = proc.run(["say", "-v", "?"], timeout=20)
+    except StudioError:
+        return []
+    out = []
+    for line in r.out.splitlines():
+        m = re.match(r"^(.+?)\s{2,}([a-z]{2}_[A-Z]{2})", line)
+        if m:
+            out.append(f"{m.group(1).strip()} ({m.group(2)})")
+    return out
+
+
+def capability_report(tested: dict | None = None) -> dict:
+    """Probe every adapter. `tested` maps adapter id -> evidence string from test runs."""
+    tested = tested or {}
+    caps: dict[str, dict] = {}
+
+    def add(cid, layer, available, version=None, features=None, local=True, limitations=None, use=None):
+        caps[cid] = {
+            "layer": layer,
+            "available": bool(available),
+            "version": version,
+            "features": features or [],
+            "local": local,
+            "limitations": limitations or [],
+            "use": use or "",
+            "tested": tested.get(cid),
+        }
+
+    # Core media
+    ff_ok = ffmpeg_available()
+    if ff_ok:
+        filt = ffmpeg_filters()
+        enc = ffmpeg_encoders()
+        want_f = ["xfade", "perspective", "zscale", "tonemap", "vidstabdetect", "vidstabtransform", "deshake",
+                  "rubberband", "loudnorm", "ebur128", "sidechaincompress", "afftdn", "deesser", "blackdetect",
+                  "freezedetect", "silencedetect", "scdet", "lut3d", "colorbalance", "curves", "whisper", "libplacebo"]
+        want_e = ["libx264", "libx265", "prores_ks", "h264_videotoolbox", "hevc_videotoolbox", "aac", "libsvtav1"]
+        add("ffmpeg", "core_media", True, ffmpeg_version(),
+            [f"filter:{f}" for f in want_f if f in filt] + [f"encoder:{e}" for e in want_e if e in enc],
+            limitations=[f"missing filter:{f}" for f in want_f if f not in filt],
+            use="probe, cut, encode, filters, mixing, compositing")
+        add("ffprobe", "core_media", True, ffmpeg_version(), use="metadata probing")
+    else:
+        add("ffmpeg", "core_media", False, limitations=["REQUIRED: install ffmpeg"], use="everything")
+
+    # Python stack
+    add("pillow", "motion_graphics", _module_version("PIL") is not None, _module_version("PIL"),
+        ["raqm_text_shaping"] if raqm_available() else [],
+        limitations=[] if raqm_available() else
+        ["raqm unavailable: Devanagari/Arabic shaping disabled (install fribidi; set DYLD_FALLBACK_LIBRARY_PATH)"],
+        use="typography + motion graphics frame renderer")
+    add("numpy", "analysis", _module_version("numpy") is not None, _module_version("numpy"),
+        use="frame metrics, beat detection, palettes")
+    add("fonttools", "typography", _module_version("fontTools") is not None, _module_version("fontTools"),
+        use="glyph coverage verification (no tofu)")
+    add("pyyaml", "storage", _module_version("yaml") is not None, _module_version("yaml"), use="plans, configs")
+    add("jsonschema", "storage", _module_version("jsonschema") is not None, _module_version("jsonschema"),
+        use="schema validation")
+    add("opencv", "computer_vision", _module_version("cv2") is not None, _module_version("cv2"),
+        ["haar_face_detection"] if _module_version("cv2") else [],
+        limitations=["face detection only (no identity recognition)"], use="face-aware reframing")
+    fw = _module_version("faster_whisper")
+    add("faster_whisper", "transcription", fw is not None, fw, ["word_timestamps", "language_detect", "vad"],
+        limitations=["models download from Hugging Face on first use (~75MB tiny .. 1.5GB large)",
+                     "Hindi accuracy needs model >= small"], use="timestamped transcripts, captions")
+    add("opentimelineio", "nle_interop", _module_version("opentimelineio") is not None,
+        _module_version("opentimelineio"), ["otio_json"],
+        limitations=["NLE import not verified in this environment (no NLE installed)"],
+        use="editable timeline handoff (.otio)")
+    add("edl_cmx3600", "nle_interop", True, "builtin", ["V1+A1 cuts and dissolves"],
+        limitations=["no graphics/effects/multi-track; import unverified"], use="EDL handoff")
+
+    # Optional / external adapters
+    add("remotion", "motion_graphics", shutil.which("npx") is not None and False, None,
+        limitations=["not installed; optional; Remotion license requires a company license for orgs > 3 people"],
+        use="React-based motion graphics (optional adapter, not required)")
+    add("blender", "3d_vfx", shutil.which("blender") is not None, None,
+        limitations=["not installed" if not shutil.which("blender") else "adapter not exercised"],
+        use="3D titles / particles (optional)")
+    add("davinci_resolve_api", "nle_interop", False, None,
+        limitations=["Resolve scripting needs Resolve Studio running; not detected. Use .otio import instead."])
+    voices = macos_say_voices()
+    add("macos_say_tts", "generation", bool(voices), None,
+        [v for v in voices if any(k in v for k in ("en_US", "en_IN", "hi_IN"))][:12],
+        limitations=["robotic quality: placeholder narration only; always disclosed as synthetic"],
+        use="local placeholder voiceover / test speech")
+    add("cloud_generation", "generation", False, None,
+        limitations=["no authorized image/video/TTS API configured; requires explicit user authorization + key "
+                     "in env var; never used implicitly"])
+    return {
+        "platform": {
+            "system": platform.system(), "release": platform.release(), "machine": platform.machine(),
+            "python": platform.python_version(), "cpu_count": os.cpu_count(),
+            "hw_accel": "videotoolbox" if has_encoder("h264_videotoolbox") else "none",
+        },
+        "capabilities": caps,
+    }

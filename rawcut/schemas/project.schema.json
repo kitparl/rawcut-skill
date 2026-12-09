@@ -1,0 +1,59 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "rawcut.intake/1",
+  "title": "project intake",
+  "type": "object",
+  "required": [
+    "project"
+  ],
+  "properties": {
+    "project": {
+      "type": "string"
+    },
+    "mode": {
+      "enum": [
+        "auto",
+        "directed",
+        "reference",
+        "precision",
+        "generative",
+        "revision",
+        "analyze",
+        "batch",
+        null
+      ]
+    },
+    "quality": {
+      "enum": [
+        "draft",
+        "standard",
+        "premium",
+        "master",
+        null
+      ]
+    },
+    "target_duration": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "permissions": {
+      "type": "object",
+      "properties": {
+        "cloud_upload": {
+          "type": "boolean"
+        },
+        "paid_generation": {
+          "type": "boolean"
+        },
+        "overwrite_existing": {
+          "type": "boolean"
+        }
+      }
+    },
+    "assumptions": {
+      "type": "array"
+    }
+  }
+}

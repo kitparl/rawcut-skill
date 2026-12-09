@@ -1,0 +1,659 @@
+"""Command-line interface. Deterministic execution only — creative reasoning is Claude's job.
+
+Every command prints a short human summary, or JSON with --json. Errors are structured
+({error, message, hint, details}) and exit with code 2.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from pathlib import Path
+
+from . import __version__
+from . import config as C
+from .errors import StudioError
+from .jsonio import dumps, now_iso, read_json, write_json
+
+
+def _out(args, obj, human: str | None = None) -> None:
+    if args.json or human is None:
+        print(dumps(obj))
+    else:
+        print(human)
+
+
+def _ws(args):
+    from .paths import Workspace
+    from . import proc
+    ws = Workspace.resolve(getattr(args, "workspace", None))
+    proc.set_command_log(ws.logs_dir / "commands.log")
+    return ws
+
+
+def _proj(ws, args) -> str:
+    return ws.resolve_project(args.project)
+
+
+def _log(args):
+    return (lambda *a, **k: None) if args.json or getattr(args, "quiet", False) else (lambda m: print(m, file=sys.stderr))
+
+
+# ------------------------------------------------------------------ commands
+def cmd_doctor(args):
+    from .tools import capability_report
+    from .paths import SKILL_DIR
+    tested = (read_json(SKILL_DIR / "tests" / "last_run.json", {}) or {}).get("adapters", {})
+    rep = capability_report(tested)
+    rep["skill_dir"] = str(SKILL_DIR)
+    rep["engine"] = __version__
+    rep["checked_at"] = now_iso()
+    required_ok = rep["capabilities"]["ffmpeg"]["available"] and rep["capabilities"]["pillow"]["available"]
+    rep["ready"] = required_ok
+    try:
+        ws = _ws(args)
+        write_json(ws.studio / "config" / "capabilities.json", rep)
+        rep["workspace"] = str(ws.root)
+    except StudioError:
+        rep["workspace"] = None
+    if args.json:
+        return _out(args, rep)
+    lines = [f"rawcut {__version__}  ready={required_ok}  workspace={rep['workspace']}",
+             f"platform: {rep['platform']['system']} {rep['platform']['machine']} python {rep['platform']['python']} "
+             f"hw_accel={rep['platform']['hw_accel']}"]
+    for k, c in rep["capabilities"].items():
+        mark = "OK " if c["available"] else "-- "
+        t = f" tested:{c['tested']}" if c.get("tested") else ""
+        lim = f"  [{'; '.join(c['limitations'][:2])}]" if c["limitations"] else ""
+        lines.append(f"  {mark}{k:<20} {c.get('version') or '':<10} {c['use'][:52]}{t}{lim}")
+    print("\n".join(lines))
+
+
+def cmd_init(args):
+    from .paths import Workspace
+    ws = Workspace.init(Path(args.workspace), remember=not args.no_remember)
+    _out(args, {"workspace": str(ws.root)}, f"workspace ready: {ws.root}\n  drop footage in 01_RAW_CLIPS/<Project>/, "
+                                            f"references in 02_REFERENCE_VIDEOS/<Project>/, assets in 03_MISC_ASSETS/")
+
+
+def cmd_list_projects(args):
+    ws = _ws(args)
+    ps = ws.list_projects()
+    _out(args, {"projects": ps}, "\n".join(ps) or "(no projects)")
+
+
+def cmd_new_project(args):
+    from .ops import new_project
+    ws = _ws(args)
+    r = new_project(ws, args.name)
+    _out(args, r, "\n".join(f"{k}: {v}" for k, v in r.items()))
+
+
+def cmd_fixtures(args):
+    from .fixtures import make_all
+    from .ops import new_project
+    ws = _ws(args)
+    new_project(ws, args.project)
+    made = make_all(ws.root, args.project, with_speech=not args.no_speech)
+    _out(args, made, "synthetic fixtures:\n" + "\n".join(f"  {k}: {ws.rel(Path(v))}" for k, v in made.items()))
+
+
+def cmd_ingest(args):
+    from .ingest import ingest
+    from .state import ProjectState
+    ws = _ws(args)
+    p = _proj(ws, args)
+    inv = ingest(ws, p)
+    st = ProjectState(ws, p)
+    st.set("DISCOVER", "complete")
+    bad = [a for a in inv["assets"] if a["status"] != "ok"]
+    st.set("INVENTORY", "complete" if not bad else "partial", assets=len(inv["assets"]), unusable=len(bad))
+    lines = [f"{len(inv['assets'])} assets: " + ", ".join(f"{k}={v}" for k, v in sorted(inv["counts"].items()))]
+    for a in bad:
+        lines.append(f"  UNUSABLE {a['path']}: {(a.get('error') or {}).get('message')}")
+    for w in inv["warnings"][:10]:
+        lines.append(f"  warning {w['path']}: {w['msg']}")
+    ch = inv.get("changes", {})
+    if not ch.get("initial"):
+        lines.append(f"  changes: +{len(ch.get('added', []))} -{len(ch.get('removed', []))} ~{len(ch.get('modified_paths', []))}")
+    _out(args, {"counts": inv["counts"], "unusable": [a["path"] for a in bad], "warnings": inv["warnings"],
+                "changes": ch}, "\n".join(lines))
+
+
+def cmd_analyze(args):
+    from .analyze import analyze_asset, analyze_project
+    from .ingest import find_asset, load_inventory
+    from .state import ProjectState
+    ws = _ws(args)
+    p = _proj(ws, args)
+    cfg = C.load(ws)
+    level = args.level or C.quality(args.quality)["analysis_level"]
+    st = ProjectState(ws, p)
+    st.set("ANALYZE", "running", level=level)
+    if args.asset:
+        inv = load_inventory(ws, p)
+        a = find_asset(ws, p, inv, args.asset)
+        s = e = None
+        if args.range:
+            s, e = (float(x) for x in args.range.split("-"))
+        r = analyze_asset(ws, p, a, level=level, cfg=cfg, force=args.force, start=s, end=e)
+        st.set("ANALYZE", "complete", level=level)
+        return _out(args, {k: r.get(k) for k in ("asset_id", "contact_sheet", "waveform", "shots", "beats", "events")},
+                    f"analyzed {a['path']} ({len(r.get('shots', []))} shots) contact sheet: {r.get('contact_sheet')}")
+    summ = analyze_project(ws, p, level=level, cfg=cfg, force=args.force, transcribe=args.transcribe,
+                           quality=args.quality, language=args.language, log=_log(args))
+    st.set("ANALYZE", "complete" if not summ["errors"] else "partial", level=level, errors=len(summ["errors"]))
+    lines = [f"analyzed {summ['assets_analyzed']} assets ({summ['footage_seconds']}s footage), "
+             f"{len(summ['candidate_selects'])} candidate selects (heuristic)"]
+    lines += [f"  contact sheet: {c}" for c in summ["contact_sheets"]]
+    lines += [f"  music: {m['path']} {m['bpm']} BPM" for m in summ["music"]]
+    lines += [f"  transcript: {t['path']} [{t['language']}] {t['words']} words" for t in summ["transcripts"]]
+    lines += [f"  ERROR {e.get('asset', '')}: {e.get('message')}" for e in summ["errors"]]
+    lines.append("next: look at the contact sheets (they are images) before choosing shots")
+    _out(args, summ, "\n".join(lines))
+
+
+def cmd_reference(args):
+    from .reference import record_qualitative, style_profile
+    ws = _ws(args)
+    p = _proj(ws, args)
+    cfg = C.load(ws)
+    if args.record:
+        prof = record_qualitative(ws, p, ws.safe_path(args.record, must_exist=True))
+        return _out(args, prof, f"recorded qualitative observations into {ws.rel(ws.project_state_dir(p) / 'style_profile.json')}")
+    prof = style_profile(ws, p, cfg, log=_log(args))
+    lines = [f"style profile: {ws.rel(ws.project_state_dir(p) / 'style_profile.json')}"]
+    lines += [f"  {k}: {v}" for k, v in prof.get("summary", {}).items()]
+    lines += [f"  contact sheet: {r.get('contact_sheet')}" for r in prof.get("references", [])]
+    lines.append("next: view the contact sheets and record typography/motion/sound observations with --record")
+    _out(args, prof, "\n".join(lines))
+
+
+def cmd_intake(args):
+    from .ops import intake
+    ws = _ws(args)
+    p = _proj(ws, args)
+    r = intake(ws, p, args.request, C.load(ws))
+    _out(args, r, f"intake file: {r['intake']}  (fill objective/platform/tone/etc. from the request, then continue)")
+
+
+def cmd_context(args):
+    from .ops import context_pack
+    ws = _ws(args)
+    p = _proj(ws, args)
+    txt = context_pack(ws, p, C.load(ws))
+    _out(args, {"context": txt}, txt)
+
+
+def cmd_autoplan(args):
+    from .autoplan import autoplan
+    from .jsonio import write_yaml
+    ws = _ws(args)
+    p = _proj(ws, args)
+    plan = autoplan(ws, p, C.load(ws), style=args.style, duration=args.duration, profile=args.profile,
+                    type_system=args.type_system, title=args.title)
+    out = ws.safe_path(args.out) if args.out else ws.project_state_dir(p) / "plans" / "draft.yaml"
+    write_yaml(out, plan)
+    _out(args, {"plan": ws.rel(out)}, f"heuristic draft plan: {ws.rel(out)}\n  (a starting point — review and improve "
+                                      f"it with creative judgment before building)")
+
+
+def cmd_build(args):
+    from .ops import build
+    ws = _ws(args)
+    p = _proj(ws, args)
+    r = build(ws, p, args.plan, C.load(ws), instruction=args.instruction, compute_reframe=not args.no_reframe,
+              log=_log(args))
+    lines = [f"built v{r['version']:03d} → {r['timeline']}"] + r["summary"]
+    lines += [f"  warning: {w}" for w in r["warnings"]]
+    if r.get("diff"):
+        lines.append(f"  diff vs v{r['parent']:03d}: affected {r['diff'].get('affected_ranges')}")
+    _out(args, r, "\n".join(lines))
+
+
+def cmd_validate(args):
+    from .ingest import ingest
+    from .jsonio import read_yaml
+    from .plan import Compiler
+    ws = _ws(args)
+    p = _proj(ws, args)
+    inv = ingest(ws, p)
+    tl = Compiler(ws, p, inv, C.load(ws), compute_reframe=False).compile(read_yaml(ws.safe_path(args.plan, must_exist=True)), 0)
+    from .timeline import summary_lines
+    _out(args, {"valid": True, "warnings": tl["validation"]["warnings"]},
+         "\n".join(["plan is valid"] + summary_lines(tl) + [f"  warning: {w}" for w in tl["validation"]["warnings"]]))
+
+
+def cmd_render(args):
+    from .ops import render
+    ws = _ws(args)
+    p = _proj(ws, args)
+    r = render(ws, p, args.version, C.load(ws), quality=args.quality, preview=args.preview, rerender=args.rerender,
+               log=_log(args))
+    if r.get("cached"):
+        return _out(args, r, f"already rendered: {r['output']} (use --rerender for a new file)")
+    lines = [f"rendered v{r['version']:03d} → {r['output']}",
+             f"  timings: {r['timings']}  segments: {r['segments_rendered']} new, {r['segments_cached']} cached"]
+    lines += [f"  warning: {w}" for w in r["warnings"]]
+    lines.append(f"next: studio.py review --project {p!r} --version {r['version']}")
+    _out(args, r, "\n".join(lines))
+
+
+def cmd_review(args):
+    from .ops import record_review, review
+    ws = _ws(args)
+    p = _proj(ws, args)
+    cfg = C.load(ws)
+    if args.record:
+        r = record_review(ws, p, args.version, args.record, cfg)
+        return _out(args, r, f"review recorded: mean {r['mean']} creative_pass={r['creative_pass']} "
+                             f"verdict={r['verdict']} not_scored={r['not_scored']}")
+    qc = review(ws, p, args.version, cfg, render_path=args.render, log=_log(args))
+    lines = [f"technical_pass={qc['technical_pass']}  ({qc['file']})"]
+    for c in qc["checks"]:
+        if c["status"] != "pass":
+            lines.append(f"  FAIL [{c['severity']}] {c['id']} {c['name']}: measured={json.dumps(c['measured'], ensure_ascii=False)[:160]} expected={c['expected']}")
+    m = qc["measured_audio"]
+    lines.append(f"  audio: {m.get('integrated_lufs')} LUFS, TP {m.get('true_peak_dbfs')} dBTP, LRA {m.get('lra_lu')}")
+    pk = qc["review_packet"]
+    lines.append("  review images (LOOK at these before scoring):")
+    lines += [f"    {k}: {v}" for k, v in pk.items() if k != "dir"]
+    lines.append("next: write a review YAML (templates/delivery/review_template.yaml) and run review --record <file>")
+    _out(args, qc, "\n".join(lines))
+
+
+def cmd_revise(args):
+    from .ops import revise
+    ws = _ws(args)
+    p = _proj(ws, args)
+    r = revise(ws, p, args.from_version, args.instruction)
+    _out(args, r, f"revision draft: {r['draft']} (from v{r['from_version']:03d} → v{r['next_version']:03d})\n"
+                  f"edit only what the instruction needs, then: studio.py build --project {p!r} --plan {r['draft']}")
+
+
+def cmd_diff(args):
+    from .ops import load_timeline
+    from .timeline import diff
+    ws = _ws(args)
+    p = _proj(ws, args)
+    _, a = load_timeline(ws, p, args.a)
+    _, b = load_timeline(ws, p, args.b)
+    _out(args, diff(a, b))
+
+
+def cmd_timeline(args):
+    from .ops import load_timeline
+    from .timeline import summary_lines
+    ws = _ws(args)
+    p = _proj(ws, args)
+    v, tl = load_timeline(ws, p, args.version)
+    _out(args, tl, "\n".join(summary_lines(tl)))
+
+
+def cmd_approve(args):
+    from .ops import approve
+    ws = _ws(args)
+    p = _proj(ws, args)
+    r = approve(ws, p, args.version, args.note)
+    _out(args, r, f"v{r['version']:03d} marked user-approved; plan+timeline locked read-only")
+
+
+def cmd_deliver(args):
+    from .ops import deliver
+    ws = _ws(args)
+    p = _proj(ws, args)
+    r = deliver(ws, p, args.version, C.load(ws), force=args.force, editable=not args.no_editable,
+                graphics_layer=args.graphics_layer)
+    _out(args, r, "delivered:\n" + "\n".join(f"  {f['kind']}: {f['path']}" for f in r["files"]) +
+         (f"\n  note: {r['note']}" if r.get("note") else ""))
+
+
+def cmd_status(args):
+    from .ops import status
+    ws = _ws(args)
+    p = _proj(ws, args)
+    s = status(ws, p)
+    lines = [f"{p}: next → {s['next']['stage']} ({s['next']['status']}): {s['next']['hint']}"]
+    for k, v in s["stages"].items():
+        lines.append(f"  {k:<20} {v['status']}")
+    for k, v in sorted(s["versions"].items(), key=lambda x: int(x[0])):
+        lines.append(f"  v{int(k):03d} flags={','.join(f for f, x in v['flags'].items() if x) or '-'} renders={len(v['renders'])}")
+    _out(args, s, "\n".join(lines))
+
+
+def cmd_presets(args):
+    from .color import preset_names
+    from .jsonio import read_yaml
+    from .motion.components import REGISTRY
+    from .paths import SKILL_DIR
+    from .plan import LAYOUTS
+    from .timeline import TRANSITIONS
+    ts = read_yaml(SKILL_DIR / "templates" / "motion" / "type_systems.yaml", {})
+    d = {"type_systems": {k: v.get("description") for k, v in ts.items()}, "grades": preset_names(),
+         "components": sorted(REGISTRY), "transitions": sorted(TRANSITIONS), "overlay_layouts": sorted(LAYOUTS),
+         "profiles": C.export_profiles().get("profiles"), "platforms": sorted(C.export_profiles().get("platforms", {})),
+         "qualities": sorted(C.quality_profiles())}
+    _out(args, d, "\n".join(f"{k}: {v}" for k, v in d.items()))
+
+
+def cmd_fonts(args):
+    from .motion.fonts import registry
+    from .motion.text import TextStyle, layout_text
+    reg = registry()
+    if args.text:
+        st = TextStyle(family=args.family or "Inter", size=64, deva_family=args.deva_family)
+        lay = layout_text(args.text, st)
+        runs = [{"word": w.text, "runs": [(r.text, r.family) for r in w.runs]} for w in lay.words]
+        from .tools import raqm_available
+        return _out(args, {"raqm_shaping": raqm_available(), "missing": lay.missing, "runs": runs, "warnings": lay.warnings})
+    fams = {k: {"license": f.license, "scripts": list(f.scripts), "faces": len(f.faces)} for k, f in reg.families.items()}
+    _out(args, fams, "\n".join(f"{k:<24} {v['license']:<7} {','.join(v['scripts'])}" for k, v in fams.items()))
+
+
+def cmd_motion_preview(args):
+    """Render sample frames of a component on a background — fast typography iteration."""
+    from PIL import Image
+    from .motion.backgrounds import make_background
+    from .motion.engine import GraphicsEngine
+    ws = _ws(args)
+    W, H = (int(x) for x in args.size.split("x"))
+    props = json.loads(args.props)
+    tl = {"format": {"fps": "30/1", "duration_frames": int(args.duration * 30), "width": W, "height": H},
+          "style": {"type_system": args.type_system, "platform": args.platform},
+          "tracks": {"video": [], "graphics": [{"id": "preview", "component": args.component, "tl_in": 0,
+                                                "tl_out": int(args.duration * 30), "props": props}]}}
+    eng = GraphicsEngine(tl, W=W, H=H, asset_resolver=lambda p: ws.safe_path(p, must_exist=True))
+    bg = make_background(W, H, {"gradient": {"type": "radial", "stops": [eng.ts["colors"]["bg2"], eng.ts["colors"]["bg"]]}})
+    times = [float(t) for t in args.at.split(",")]
+    tiles = []
+    for t in times:
+        fr = bg.convert("RGBA")
+        g = eng.frame(int(t * 30))
+        if g:
+            fr.alpha_composite(g)
+        tiles.append(fr.convert("RGB"))
+    from .analyze import contact_sheet
+    out = ws.safe_path(args.out) if args.out else ws.studio / "cache" / f"motion_preview_{args.component}.jpg"
+    contact_sheet(tiles, [f"t={t:.2f}s" for t in times], out, cols=len(tiles), tile_h=min(H, 720),
+                  title=f"{args.component} • {args.type_system}")
+    _out(args, {"preview": ws.rel(out), "report": eng.report()}, f"preview: {ws.rel(out)}")
+
+
+def cmd_tts(args):
+    from .fixtures import speech
+    ws = _ws(args)
+    p = _proj(ws, args)
+    out = ws.misc_dir(p) / f"voiceover_PLACEHOLDER_{args.voice}_{now_iso()[:19].replace(':', '')}.wav"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    r = speech(out, args.text, args.voice)
+    if not r:
+        raise StudioError("E_TOOL_MISSING", "local TTS (macOS `say`) unavailable",
+                          "record a voiceover or authorize a TTS adapter")
+    write_json(out.with_suffix(".provenance.json"), {"synthetic": True, "engine": "macOS say", "voice": args.voice,
+                                                     "text": args.text, "created": now_iso(),
+                                                     "note": "placeholder narration — disclose; replace before publishing"})
+    _out(args, {"path": ws.rel(out)}, f"placeholder voiceover (synthetic, disclose): {ws.rel(out)}")
+
+
+def cmd_learn(args):
+    from .learn import Knowledge
+    ws = _ws(args)
+    cfg = C.load(ws)
+    kn = Knowledge(ws, cfg)
+    sub = args.learn_cmd
+
+    def scope_from(a):
+        sc = {}
+        for k in ("user", "brand", "client", "genre", "platform", "project"):
+            v = getattr(a, f"scope_{k}", None)
+            if v:
+                sc[k] = v
+        return sc
+
+    if sub == "feedback":
+        p = ws.resolve_project(args.project)
+        r = kn.feedback(p, args.version, args.text, kind="approval" if args.approved else ("rejection" if args.rejected else "feedback"))
+        if args.approved or args.rejected:
+            if args.version:
+                kn.record_outcome(p, int(args.version), accepted=bool(args.approved))
+        return _out(args, r, f"feedback stored {r['id']}. Extract reusable lessons with `learn propose` "
+                             f"(only what the feedback actually establishes).")
+    if sub == "propose":
+        r = kn.add(kind=args.kind, category=args.category, rule=args.rule, observation=args.observation or "",
+                   scope=scope_from(args), evidence=args.evidence or [], confirmed=args.confirmed,
+                   source={"project": args.source_project, "version": args.source_version})
+        return _out(args, r, f"{r['id']} [{r['status']}] conf={r['confidence']}" +
+                    (f"\n  check possible conflicts: {r['possible_conflicts']}" if r.get("possible_conflicts") else ""))
+    if sub == "list":
+        rs = kn.all()
+        if args.status:
+            rs = [r for r in rs if r["status"] == args.status]
+        return _out(args, [{k: r[k] for k in ("id", "status", "kind", "category", "scope", "confidence", "rule")} for r in rs],
+                    "\n".join(f"{r['id']} [{r['status']}] {r['category']}/{r['kind']} {r['scope'] or 'global'} "
+                              f"conf={r['confidence']}: {r['rule']}" for r in rs) or "(no knowledge yet)")
+    if sub == "show":
+        return _out(args, kn.get(args.id))
+    if sub == "evidence":
+        r = kn.add_evidence(args.id, args.evidence, counter=args.counter)
+        return _out(args, r, f"{r['id']} [{r['status']}] conf={r['confidence']}")
+    if sub == "promote":
+        r = kn.promote(args.id, args.reason, confirmed=args.confirmed)
+        return _out(args, r, f"{r['id']} → approved")
+    if sub == "retire":
+        r = kn.retire(args.id, args.reason)
+        return _out(args, r, f"{r['id']} → retired")
+    if sub == "edit":
+        r = kn.edit(args.id, rule=args.rule, observation=args.observation)
+        return _out(args, r, f"{r['id']} edited")
+    if sub == "rollback":
+        r = kn.rollback(args.id)
+        return _out(args, r, f"{r['id']} rolled back to previous revision")
+    if sub == "delete":
+        kn.delete(args.id)
+        return _out(args, {"deleted": args.id}, f"deleted {args.id}")
+    if sub == "retrieve":
+        from .ops import scope_from_intake
+        from .jsonio import read_yaml
+        sc = scope_from(args)
+        if args.project:
+            p = ws.resolve_project(args.project)
+            sc = {**scope_from_intake(read_yaml(ws.project_state_dir(p) / "intake.yaml", {}) or {}, p), **sc}
+        rs = kn.retrieve(sc, include_candidates=args.include_candidates, limit=cfg["learning"]["retrieve_limit"])
+        return _out(args, rs, "\n".join(f"{r['id']} [{r['status']}] {r['scope'] or 'global'}: {r['rule']}" for r in rs)
+                    or "(nothing applicable)")
+    if sub == "review":
+        return _out(args, kn.review_candidates())
+    if sub == "stats":
+        s = kn.stats()
+        if args.snapshot:
+            s["snapshot"] = str(kn.snapshot_stats())
+        return _out(args, s)
+    if sub == "fix":
+        p = ws.resolve_project(args.project)
+        return _out(args, kn.log_fix(p, args.issue, args.fix, args.condition, args.test))
+    if sub == "export":
+        return _out(args, {"exported": str(kn.export(ws.safe_path(args.out)))})
+    if sub == "import":
+        return _out(args, {"imported": kn.import_(ws.safe_path(args.src, must_exist=True))})
+    if sub == "reset":
+        if not args.yes:
+            raise StudioError("E_PERMISSION", "reset needs --yes (it is reversible: knowledge is moved to .studio/backups/)")
+        return _out(args, {"backup": str(kn.reset())})
+
+
+# ------------------------------------------------------------------ parser
+def build_parser() -> argparse.ArgumentParser:
+    ap = argparse.ArgumentParser(prog="studio.py", description="rawcut video studio — deterministic engine")
+    ap.add_argument("--json", action="store_true", help="machine-readable output")
+    ap.add_argument("--workspace", help="workspace root (default: env RAWCUT_WORKSPACE / cwd / ~/.config/rawcut)")
+    ap.add_argument("--quiet", action="store_true")
+    ap.add_argument("--version", action="version", version=f"rawcut {__version__}")
+    sp = ap.add_subparsers(dest="cmd", required=True)
+
+    def P(name, fn, help_, project=True):
+        p = sp.add_parser(name, help=help_)
+        p.set_defaults(fn=fn)
+        if project:
+            p.add_argument("--project", "-p", required=True)
+        return p
+
+    P("doctor", cmd_doctor, "capability report (tools, versions, limitations)", project=False)
+    p = P("init", cmd_init, "create/adopt a workspace (non-destructive)", project=False)
+    p.add_argument("--workspace", dest="workspace", required=True)
+    p.add_argument("--no-remember", action="store_true")
+    P("list-projects", cmd_list_projects, "list projects", project=False)
+    p = P("new-project", cmd_new_project, "create project folders", project=False)
+    p.add_argument("name")
+    p = P("fixtures", cmd_fixtures, "generate original synthetic test media into a project")
+    p.add_argument("--no-speech", action="store_true")
+    P("ingest", cmd_ingest, "inventory assets (hash, probe, change detection)")
+    p = P("analyze", cmd_analyze, "measure footage: shots, quality, faces, loudness, beats, contact sheets")
+    p.add_argument("--level", choices=["quick", "standard", "deep"])
+    p.add_argument("--quality", default="standard", choices=["draft", "standard", "premium", "master"])
+    p.add_argument("--transcribe", action="store_true")
+    p.add_argument("--language", help="force ASR language (e.g. hi, en)")
+    p.add_argument("--force", action="store_true")
+    p.add_argument("--asset", help="analyze one asset (id or path)")
+    p.add_argument("--range", help="start-end seconds for focused analysis of long footage")
+    p = P("reference", cmd_reference, "build a style profile from reference videos")
+    p.add_argument("--record", help="YAML of qualitative observations (after viewing contact sheets)")
+    p = P("intake", cmd_intake, "create/refresh intake.yaml (Claude fills it from the request)")
+    p.add_argument("--request", help="the user's instruction, verbatim")
+    P("context", cmd_context, "compact project context for Claude (assets, analysis, knowledge, versions)")
+    p = P("autoplan", cmd_autoplan, "heuristic draft plan (starting point, not creative judgment)")
+    p.add_argument("--style", default="montage", choices=["montage", "talking_head", "typography"])
+    p.add_argument("--duration", type=float, default=30)
+    p.add_argument("--profile", default="vertical")
+    p.add_argument("--type-system", default="editorial")
+    p.add_argument("--title")
+    p.add_argument("--out")
+    p = P("build", cmd_build, "compile an edit plan into a new timeline version")
+    p.add_argument("--plan", required=True)
+    p.add_argument("--instruction", help="revision instruction this version answers")
+    p.add_argument("--no-reframe", action="store_true", help="skip auto-reframe computation")
+    p = P("validate", cmd_validate, "validate a plan without creating a version")
+    p.add_argument("--plan", required=True)
+    p = P("render", cmd_render, "render a version (preview or full quality)")
+    p.add_argument("--version", default="latest")
+    p.add_argument("--quality", choices=["draft", "standard", "premium", "master"])
+    p.add_argument("--preview", action="store_true")
+    p.add_argument("--rerender", action="store_true")
+    p = P("review", cmd_review, "technical QC + review packet; or --record a creative review")
+    p.add_argument("--version", default="latest")
+    p.add_argument("--render", help="specific render path (default: latest render)")
+    p.add_argument("--record", help="review YAML with rubric scores + evidence")
+    p = P("revise", cmd_revise, "start a revision from a version (creates plans/draft.yaml)")
+    p.add_argument("--from", dest="from_version", default="latest")
+    p.add_argument("--instruction", required=True)
+    p = P("diff", cmd_diff, "structural diff between two versions")
+    p.add_argument("--a", required=True)
+    p.add_argument("--b", required=True)
+    p = P("timeline", cmd_timeline, "print a timeline summary")
+    p.add_argument("--version", default="latest")
+    p = P("approve", cmd_approve, "record EXPLICIT user approval (never infer it)")
+    p.add_argument("--version", required=True)
+    p.add_argument("--note")
+    p = P("deliver", cmd_deliver, "copy QC-passed render to Final/ with captions, editable handoff, manifest")
+    p.add_argument("--version", default="latest")
+    p.add_argument("--force", action="store_true")
+    p.add_argument("--no-editable", action="store_true")
+    p.add_argument("--graphics-layer", action="store_true", help="also export graphics as ProRes 4444 alpha")
+    P("status", cmd_status, "stage states, versions, next action")
+    P("resume", cmd_status, "same as status: shows the next action to resume")
+    P("presets", cmd_presets, "list type systems, grades, components, transitions, profiles", project=False)
+    p = P("fonts", cmd_fonts, "list fonts, or check shaping/coverage for --text", project=False)
+    p.add_argument("--text")
+    p.add_argument("--family")
+    p.add_argument("--deva-family")
+    p = P("motion-preview", cmd_motion_preview, "render sample frames of one component", project=False)
+    p.add_argument("--component", required=True)
+    p.add_argument("--props", default="{}")
+    p.add_argument("--type-system", default="editorial")
+    p.add_argument("--platform", default="instagram_reels")
+    p.add_argument("--size", default="1080x1920")
+    p.add_argument("--duration", type=float, default=4.0)
+    p.add_argument("--at", default="0.2,0.6,1.5,3.0")
+    p.add_argument("--out")
+    p = P("tts", cmd_tts, "local placeholder voiceover via macOS say (synthetic; disclose)")
+    p.add_argument("--text", required=True)
+    p.add_argument("--voice", default="Samantha")
+
+    lp = sp.add_parser("learn", help="persistent knowledge: feedback, lessons, retrieval, stats")
+    lp.set_defaults(fn=cmd_learn)
+    ls = lp.add_subparsers(dest="learn_cmd", required=True)
+    x = ls.add_parser("feedback")
+    x.add_argument("--project", required=True)
+    x.add_argument("--version", type=int)
+    x.add_argument("--text", required=True)
+    x.add_argument("--approved", action="store_true")
+    x.add_argument("--rejected", action="store_true")
+    x = ls.add_parser("propose")
+    x.add_argument("--kind", required=True, choices=sorted(["explicit_preference", "inferred_preference", "principle",
+                                                             "tool_workaround", "project_constraint"]))
+    x.add_argument("--category", required=True, choices=["preference", "editing", "motion", "sound", "style", "project", "tool", "brand"])
+    x.add_argument("--rule", required=True)
+    x.add_argument("--observation")
+    x.add_argument("--evidence", action="append")
+    x.add_argument("--confirmed", action="store_true", help="the user explicitly stated this as a lasting preference")
+    x.add_argument("--source-project")
+    x.add_argument("--source-version", type=int)
+    for k in ("user", "brand", "client", "genre", "platform", "project"):
+        x.add_argument(f"--scope-{k}")
+    x = ls.add_parser("list")
+    x.add_argument("--status")
+    x = ls.add_parser("show")
+    x.add_argument("id")
+    x = ls.add_parser("evidence")
+    x.add_argument("id")
+    x.add_argument("--evidence", required=True)
+    x.add_argument("--counter", action="store_true")
+    x = ls.add_parser("promote")
+    x.add_argument("id")
+    x.add_argument("--reason", required=True)
+    x.add_argument("--confirmed", action="store_true")
+    x = ls.add_parser("retire")
+    x.add_argument("id")
+    x.add_argument("--reason", required=True)
+    x = ls.add_parser("edit")
+    x.add_argument("id")
+    x.add_argument("--rule")
+    x.add_argument("--observation")
+    x = ls.add_parser("rollback")
+    x.add_argument("id")
+    x = ls.add_parser("delete")
+    x.add_argument("id")
+    x = ls.add_parser("retrieve")
+    x.add_argument("--project")
+    x.add_argument("--include-candidates", action="store_true")
+    for k in ("user", "brand", "client", "genre", "platform"):
+        x.add_argument(f"--scope-{k}")
+    ls.add_parser("review")
+    x = ls.add_parser("stats")
+    x.add_argument("--snapshot", action="store_true")
+    x = ls.add_parser("fix")
+    x.add_argument("--project", required=True)
+    x.add_argument("--issue", required=True)
+    x.add_argument("--fix", required=True)
+    x.add_argument("--condition")
+    x.add_argument("--test")
+    x = ls.add_parser("export")
+    x.add_argument("--out", required=True)
+    x = ls.add_parser("import")
+    x.add_argument("--src", required=True)
+    x = ls.add_parser("reset")
+    x.add_argument("--yes", action="store_true")
+    return ap
+
+
+def main(argv: list[str]) -> int:
+    ap = build_parser()
+    args = ap.parse_args(argv)
+    try:
+        args.fn(args)
+        return 0
+    except StudioError as e:
+        print(dumps(e.to_dict()), file=sys.stderr)
+        return 2
+    except KeyboardInterrupt:
+        print('{"error": "E_CANCELLED", "message": "interrupted"}', file=sys.stderr)
+        return 130

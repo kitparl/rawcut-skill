@@ -1,0 +1,100 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "rawcut.knowledge_record/1",
+  "title": "knowledge record",
+  "type": "object",
+  "required": [
+    "id",
+    "created",
+    "kind",
+    "category",
+    "scope",
+    "rule",
+    "evidence",
+    "counterexamples",
+    "confidence",
+    "status",
+    "history"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^kr_"
+    },
+    "kind": {
+      "enum": [
+        "explicit_preference",
+        "inferred_preference",
+        "principle",
+        "tool_workaround",
+        "project_constraint"
+      ]
+    },
+    "category": {
+      "enum": [
+        "preference",
+        "editing",
+        "motion",
+        "sound",
+        "style",
+        "project",
+        "tool",
+        "brand"
+      ]
+    },
+    "scope": {
+      "type": "object",
+      "propertyNames": {
+        "enum": [
+          "user",
+          "brand",
+          "client",
+          "genre",
+          "platform",
+          "project"
+        ]
+      }
+    },
+    "rule": {
+      "type": "string",
+      "minLength": 1
+    },
+    "observation": {
+      "type": "string"
+    },
+    "evidence": {
+      "type": "array"
+    },
+    "counterexamples": {
+      "type": "array"
+    },
+    "confidence": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "status": {
+      "enum": [
+        "candidate",
+        "approved",
+        "needs_review",
+        "retired"
+      ]
+    },
+    "confirmed_by_user": {
+      "type": "boolean"
+    },
+    "last_validated": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "metrics": {
+      "type": "object"
+    },
+    "history": {
+      "type": "array"
+    }
+  }
+}

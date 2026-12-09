@@ -1,0 +1,36 @@
+# Frame profiles. Honor exact project specs when given; these are presets.
+profiles:
+  vertical:     {width: 1080, height: 1920, label: 9x16}
+  landscape:    {width: 1920, height: 1080, label: 16x9}
+  square:       {width: 1080, height: 1080, label: 1x1}
+  portrait:     {width: 1080, height: 1350, label: 4x5}
+  vertical_4k:  {width: 2160, height: 3840, label: 9x16_4k}
+  landscape_4k: {width: 3840, height: 2160, label: 16x9_4k}
+
+delivery:
+  h264_web:
+    container: mp4
+    vcodec: libx264
+    profile: high
+    pix_fmt: yuv420p
+    acodec: aac
+    audio_bitrate: 320k
+    faststart: true
+  master_prores:
+    container: mov
+    vcodec: prores_ks
+    prores_profile: 3            # 422 HQ
+    pix_fmt: yuv422p10le
+    acodec: pcm_s24le
+
+# Platform UI safe areas as fractions of the frame (keep critical text inside).
+# These reflect common practice as of late 2026 and change over time: verify against
+# current platform guidance before relying on them for a client deliverable.
+platforms:
+  instagram_reels: {safe_area: {top: 0.11, bottom: 0.21, left: 0.06, right: 0.13}, max_duration_s: 180, verified: false}
+  youtube_shorts:  {safe_area: {top: 0.09, bottom: 0.20, left: 0.06, right: 0.14}, max_duration_s: 180, verified: false}
+  tiktok:          {safe_area: {top: 0.10, bottom: 0.22, left: 0.06, right: 0.15}, max_duration_s: 600, verified: false}
+  facebook_reels:  {safe_area: {top: 0.12, bottom: 0.22, left: 0.06, right: 0.13}, max_duration_s: 180, verified: false}
+  youtube:         {safe_area: {top: 0.05, bottom: 0.07, left: 0.05, right: 0.05}, verified: false}
+  linkedin:        {safe_area: {top: 0.06, bottom: 0.08, left: 0.06, right: 0.06}, verified: false}
+  generic:         {safe_area: {top: 0.06, bottom: 0.08, left: 0.06, right: 0.06}, verified: false}

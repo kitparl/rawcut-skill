@@ -1,0 +1,66 @@
+# rawcut defaults. Precedence (highest first):
+#   explicit current request (plan / CLI flags) > project brief/project.yaml > approved brand rules
+#   > confirmed user preferences > workspace .studio/config/studio.yaml > this file
+engine:
+  segment_cache: true
+  render_timeout_s: 7200
+
+render:
+  default_quality: premium        # draft | standard | premium | master
+  default_profile: vertical       # see export_profiles.yaml
+  fps: 30
+  background: "#000000"
+
+audio:
+  sample_rate: 48000
+  loudness:                       # configurable starting point for online video, not a platform mandate
+    integrated_lufs: -14.0
+    true_peak_db: -1.0
+    lra: 11
+    tolerance_lu: 1.0
+  dialogue_cleanup: light         # none | light | strong
+  music_gain_db: -12
+  ducking:
+    enabled: true
+    threshold: 0.03               # sidechain threshold (linear)
+    ratio: 6
+    attack_ms: 20
+    release_ms: 450
+
+captions:
+  max_chars_per_line: {vertical: 24, portrait: 30, square: 30, landscape: 42}
+  max_lines: 2
+  min_duration: 0.8
+  max_duration: 5.0
+  max_cps: 20                     # characters per second reading-speed ceiling
+  pause_split: 0.55               # seconds of silence that force a new cue
+  word_highlight_min_confidence: 0.6
+
+analysis:
+  sample_fps: {short: 2.0, medium: 1.0, long: 0.25, very_long: 0.1}   # <60s, <10min, <60min, longer
+  scene_threshold: 10.0           # scdet score (0-100); heuristic
+  black: {min_duration: 0.2, pix_threshold: 0.10}
+  freeze: {noise: 0.003, min_duration: 1.5}
+  silence: {noise_db: -38, min_duration: 0.45}
+  transcription_model: {draft: tiny, standard: base, premium: small, master: medium}
+
+review:
+  auto_revision_limit: 3
+  pass_threshold: 3.5             # mean rubric score needed for creative pass (judgment, not measurement)
+  rubric: [narrative_clarity, hook, pacing, clip_selection, visual_continuity, typography, motion_quality,
+           sound, color, reference_alignment, brand_fit, originality, accessibility, overall_polish]
+
+typography:
+  min_size_frac: 0.026            # of the frame's short side; smaller text is flagged unreadable on phones
+  reading_wps: 3.2                # words per second for hold-time checks
+  min_hold_s: 0.9
+
+learning:
+  promote_min_evidence: 2
+  promote_min_projects: 2
+  retrieve_limit: 25
+
+permissions:
+  cloud_upload: false
+  paid_generation: false
+  overwrite_existing: false

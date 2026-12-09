@@ -1,0 +1,24 @@
+TITLE: Demo_Reel v004
+FCM: NON-DROP FRAME
+
+001  AX       V     C        00:00:00:15 00:00:02:14 00:00:00:00 00:00:01:29
+* FROM CLIP NAME: clip_B_mandelbrot.mp4
+
+002  AX       V     C        00:00:00:00 00:00:08:18 00:00:01:17 00:00:10:05
+* FROM CLIP NAME: clip_G_speech_en.mp4
+* TRANSITION IN: dissolve 12 frames (not encoded as EDL dissolve; recreate in NLE)
+
+003  AX       V     C        00:00:00:15 00:00:02:09 00:00:10:05 00:00:11:29
+* FROM CLIP NAME: clip_E_rotated_phone.mov
+
+004  AX       V     C        00:00:00:06 00:00:02:17 00:00:11:19 00:00:14:00
+* FROM CLIP NAME: clip_F_vfr.mkv
+* TRANSITION IN: smooth_left 10 frames (not encoded as EDL dissolve; recreate in NLE)
+
+005  AX       V     C        00:00:00:00 00:00:02:06 00:00:14:00 00:00:16:06
+* FROM CLIP NAME: photo_shapes.jpg
+
+006  BL       V     C        00:00:00:00 00:00:03:00 00:00:15:21 00:00:18:21
+* FROM CLIP NAME: COLOR CARD
+* TRANSITION IN: dip_to_black 15 frames (not encoded as EDL dissolve; recreate in NLE)
+

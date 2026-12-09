@@ -1,0 +1,27 @@
+# Changelog
+
+## 0.1.0 — 2026-12-10 — first working studio
+Engine
+- Workspace (four folders + `.studio`), path safety (traversal/symlink escape), Unicode project resolution.
+- Ingest: content hashes (cached), stable asset ids, probe (rotation, VFR, HDR, color), broken-file handling, change detection.
+- Analysis: scene cuts, black/freeze/silence, EBU R128, frame metrics, faces, heuristic shot scoring, contact
+  sheets, waveforms, beat tracking with pulse confidence, local ASR (isolated worker; Hindi auto-upgrade).
+- Plan → canonical frame-exact timeline: transitions, clip anchors (`@id.end-0.5`), beat sync, J/L cuts,
+  overlays/PiP, auto-reframe paths, captions mapped through the edit, versioning + diffs.
+- Renderer: cached per-clip segments, xfade joins, alpha PiP, Python motion engine piped as RGBA (4:4:4 BT.709
+  composite), audio buses with sidechain ducking and two-pass loudness, atomic validated outputs.
+- Motion graphics: 16 components, 6 type systems, HarfBuzz shaping, per-cluster font fallback, masked reveals,
+  springs, counters, charts, captions with collision avoidance.
+- QC: 23 measured checks + review packets; rubric recording with evidence; delivery with SRT/VTT, OTIO
+  (roundtrip-verified), EDL, ProRes 4444 graphics layer, manifest.
+- Learning: scoped knowledge records, candidate→approved lifecycle, counterexamples, rollback, reversible reset,
+  outcome attribution, stats from recorded events.
+
+Fixes found by the system's own QC during the build (kept as regression tests)
+- Music cut out when dialogue ended (sidechain stops at shortest input) → all buses padded.
+- Non-deterministic amix truncation at the first clip's EOF (ffmpeg 9.1 threading) → pad every clip, single-threaded audio graph.
+- +6.6 dBTP overshoot from native AAC encoder on a transient → prefer AudioToolbox `aac_at`.
+- Missing `color_trc` tag → frame-level `setparams`.
+- Hindi ASR in Urdu script with base model → auto-upgrade to `small`.
+- Lower third inside Reels UI zone; centered text offset by asymmetric safe area; bar-chart values over tracks;
+  captions breaking mid-sentence; captions under lower thirds; tempo reported for non-rhythmic audio.

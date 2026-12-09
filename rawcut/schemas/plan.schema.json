@@ -1,0 +1,150 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "rawcut.plan/1",
+  "title": "rawcut edit plan (Claude-authored)",
+  "type": "object",
+  "required": ["video"],
+  "properties": {
+    "schema": {"const": "rawcut.plan/1"},
+    "project": {"type": "string"},
+    "title": {"type": ["string", "null"]},
+    "intent": {"type": ["string", "null"]},
+    "output": {
+      "type": "object",
+      "properties": {
+        "profile": {"type": "string"},
+        "width": {"type": "integer", "minimum": 16},
+        "height": {"type": "integer", "minimum": 16},
+        "fps": {"type": ["number", "string"]},
+        "target_duration": {"type": "number", "exclusiveMinimum": 0},
+        "max_duration": {"type": "number", "exclusiveMinimum": 0},
+        "platform": {"type": "string"}
+      },
+      "additionalProperties": false
+    },
+    "style": {
+      "type": "object",
+      "properties": {
+        "type_system": {"type": "string"},
+        "overrides": {"type": "object"},
+        "grade": {"type": ["string", "null"]},
+        "match_exposure": {"type": "boolean"},
+        "background": {"type": "string"},
+        "platform": {"type": ["string", "null"]},
+        "safe_area": {"type": "object"}
+      },
+      "additionalProperties": false
+    },
+    "video": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/v1item"}},
+    "overlays": {"type": "array", "items": {"$ref": "#/$defs/overlay"}},
+    "graphics": {"type": "array", "items": {"$ref": "#/$defs/graphic"}},
+    "captions": {
+      "type": "object",
+      "properties": {
+        "enabled": {"type": "boolean"},
+        "source": {"enum": ["transcript", "file", "cues"]},
+        "file": {"type": "string"},
+        "cues": {"type": "array"},
+        "language": {"type": ["string", "null"]},
+        "burn_in": {"type": "boolean"},
+        "style": {"enum": ["clean", "box", "bold_highlight", "minimal", null]},
+        "word_highlight": {"type": "boolean"},
+        "position": {"type": "string"},
+        "size": {"type": ["string", "number"]},
+        "highlight": {"type": "string"},
+        "min_confidence": {"type": "number"},
+        "drop_fillers": {"type": "boolean"},
+        "max_chars": {"type": "integer"},
+        "kind": {"type": "string"}
+      },
+      "additionalProperties": false
+    },
+    "audio": {
+      "type": "object",
+      "properties": {
+        "dialogue": {"type": "object"},
+        "music": {"type": "array", "items": {"$ref": "#/$defs/audioitem"}},
+        "sfx": {"type": "array", "items": {"$ref": "#/$defs/audioitem"}},
+        "voiceover": {"type": "array", "items": {"$ref": "#/$defs/audioitem"}},
+        "loudness": {"type": "object"},
+        "ducking": {"type": ["object", "boolean"]},
+        "silent": {"type": "boolean"}
+      },
+      "additionalProperties": false
+    },
+    "beat_sync": {
+      "type": "object",
+      "properties": {
+        "enabled": {"type": "boolean"}, "music_index": {"type": "integer"},
+        "tolerance": {"type": "number"}, "grid": {"enum": ["beats", "downbeats"]}
+      },
+      "additionalProperties": false
+    },
+    "markers": {"type": "array", "items": {"type": "object", "required": ["at"]}},
+    "sections": {"type": "array"},
+    "assumptions": {"type": "array", "items": {"type": "string"}},
+    "knowledge_applied": {"type": "array", "items": {"type": "string"}},
+    "notes": {"type": ["string", "array", "null"]}
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "time": {"type": ["number", "string"]},
+    "v1item": {
+      "type": "object",
+      "properties": {
+        "id": {"type": "string"},
+        "asset": {"type": "string"}, "image": {"type": "string"},
+        "color": {"type": ["string", "object"]},
+        "freeze": {"type": "object", "required": ["asset"]},
+        "in": {"$ref": "#/$defs/time"}, "out": {"$ref": "#/$defs/time"}, "duration": {"$ref": "#/$defs/time"},
+        "speed": {"type": "number", "minimum": 0.1, "maximum": 8},
+        "speed_ramp": {"type": "object"},
+        "fit": {"enum": ["fill", "fit", "blur_fill"]},
+        "focus": {"type": ["number", "string", "array", "object"]},
+        "punch_in": {"type": ["number", "object"]},
+        "pan": {"type": "object"},
+        "grade": {"type": ["string", "object", "null"]},
+        "stabilize": {"type": "boolean"},
+        "transition": {"type": ["string", "object", "null"]},
+        "audio": {"type": ["string", "object"]},
+        "note": {"type": ["string", "null"]}
+      },
+      "additionalProperties": false
+    },
+    "overlay": {
+      "type": "object",
+      "required": ["asset", "at"],
+      "properties": {
+        "id": {"type": "string"}, "asset": {"type": "string"}, "at": {"$ref": "#/$defs/time"},
+        "in": {"$ref": "#/$defs/time"}, "out": {"$ref": "#/$defs/time"}, "duration": {"$ref": "#/$defs/time"},
+        "speed": {"type": "number"}, "layout": {"type": ["string", "object"]}, "radius": {"type": "number"},
+        "fit": {"enum": ["fill", "fit", "blur_fill"]}, "focus": {"type": ["number", "string"]},
+        "grade": {"type": ["string", "object", "null"]}, "opacity": {"type": "number"},
+        "punch_in": {"type": ["number", "object"]}, "audio": {"enum": ["mute", "own"]}, "note": {"type": "string"}
+      },
+      "additionalProperties": false
+    },
+    "graphic": {
+      "type": "object",
+      "required": ["component"],
+      "properties": {
+        "id": {"type": "string"}, "component": {"type": "string"},
+        "at": {"$ref": "#/$defs/time"}, "start": {"$ref": "#/$defs/time"}, "end": {"$ref": "#/$defs/time"},
+        "duration": {"$ref": "#/$defs/time"}, "z": {"type": "integer"}, "props": {"type": "object"},
+        "note": {"type": "string"}
+      },
+      "additionalProperties": false
+    },
+    "audioitem": {
+      "type": "object",
+      "required": ["asset"],
+      "properties": {
+        "id": {"type": "string"}, "asset": {"type": "string"}, "at": {"$ref": "#/$defs/time"},
+        "in": {"$ref": "#/$defs/time"}, "out": {"$ref": "#/$defs/time"}, "duration": {"$ref": "#/$defs/time"},
+        "gain_db": {"type": "number"}, "fade_in": {"type": "number"}, "fade_out": {"type": "number"},
+        "duck": {"type": "boolean"}, "note": {"type": "string"}
+      },
+      "additionalProperties": false
+    }
+  }
+}

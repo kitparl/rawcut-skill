@@ -1,0 +1,11 @@
+reviewer: claude (separate review pass over review_v004 images)
+scores:
+  hook: {score: 3, evidence: "00:00.3-02.0 busy fractal + serif title; title readable but kicker low-contrast"}
+  pacing: {score: 4, evidence: "cuts on beat (beat sync moved 4 cuts); 8.6s narration block is long for a reel"}
+  typography: {score: 4, evidence: "crisp Instrument Serif/Inter at 1:1 crop 00:04.8; lower third inside safe area"}
+  sound: {score: 4, evidence: "-13.8 LUFS, TP -2.9; music ducks under narration and returns (waveform)"}
+  accessibility: {score: 4, evidence: "captions sentence-aware, lifted above lower third at 00:04.6"}
+  color: {score: 3, evidence: "warm_film over synthetic test patterns; not meaningful on fixtures"}
+issues:
+  - {id: R1, range: "00:12.0-14.0", severity: minor, evidence: "stat label low contrast over colour bars", fix: "add scrim behind stat", stages: [EDIT_PLAN]}
+verdict: pass

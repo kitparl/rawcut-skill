@@ -1,0 +1,14 @@
+1
+00:00:01,567 --> 00:00:04,200
+This is a short synthetic
+test of the editing system.
+
+2
+00:00:04,533 --> 00:00:06,700
+Every morning starts
+with one small ritual.
+
+3
+00:00:07,100 --> 00:00:09,967
+We slow down, we breathe,
+and then we make something.

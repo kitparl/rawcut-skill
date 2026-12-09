@@ -1,0 +1,61 @@
+schema: rawcut.plan/1
+project: Typo_Hindi
+title: सुबह की शुरुआत — typography film
+intent: Pure kinetic typography explainer, Hindi-first with English support; calm editorial rhythm.
+output: {profile: vertical, fps: 30, target_duration: 20, platform: instagram_reels}
+style:
+  type_system: editorial
+  overrides: {colors: {accent: "#E2A15B"}}
+video:
+  - id: s1
+    color: {gradient: {type: radial, stops: ["#2a241d", "#0d0c0a"]}, vignette: 0.3}
+    duration: 5.0
+    punch_in: {from: 1.0, to: 1.04}
+  - id: s2
+    color: {gradient: {type: linear, angle: 160, stops: ["#14181d", "#07090b"]}, vignette: 0.25}
+    duration: 4.5
+    transition: {type: dissolve, duration: 0.5}
+  - id: s3
+    color: {gradient: {type: radial, stops: ["#1f1b16", "#0b0a09"]}}
+    duration: 5.0
+    transition: {type: wipe_left, duration: 0.4}
+  - id: s4
+    color: {gradient: {type: radial, stops: ["#2a241d", "#0d0c0a"]}, vignette: 0.3}
+    duration: 4.0
+    transition: {type: dip_to_black, duration: 0.5}
+graphics:
+  - component: kinetic
+    at: "@s1+0.3"
+    end: "@s1.end-0.2"
+    props:
+      mode: swap
+      phrases:
+        - {text: "हर सुबह", at: 0}
+        - {text: "एक नई शुरुआत", at: 1.3, emphasis: ["नई"]}
+        - {text: "Every morning, a new beginning.", at: 2.9, size: h2}
+  - component: quote
+    at: "@s2+0.2"
+    end: "@s2.end"
+    props: {text: "धीरे चलो, गहरी साँस लो — फिर कुछ बनाओ।", attribution: "Studio notes", emphasis: ["साँस"]}
+  - component: stat
+    at: "@s3+0.3"
+    duration: 2.2
+    props: {value: 21, suffix: " दिन", label: "to build a ritual (illustrative)", position: upper}
+  - component: bar_chart
+    at: "@s3+2.4"
+    end: "@s3.end"
+    props:
+      title: "Morning time spent (illustrative)"
+      unit: " min"
+      items: [{label: "ध्यान / Meditation", value: 15}, {label: "Coffee", value: 10}, {label: "Journal", value: 8}]
+  - component: logo
+    at: "@s4+0.4"
+    duration: 2.0
+    props: {path: Logos/demo_logo.png, width: 0.42, position: upper, reveal: wipe}
+  - component: end_card
+    at: "@s4+1.2"
+    end: "@s4.end"
+    props: {headline: "अपनी सुबह बनाइए", cta: "Follow", handle: "@rawcut.demo"}
+audio:
+  music: [{asset: Music/synth_120bpm.wav, gain_db: -12, fade_out: 1.5}]
+assumptions: ["Numbers are illustrative placeholders, labelled on screen"]
