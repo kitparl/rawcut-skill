@@ -1,10 +1,10 @@
-# BUILD_STATUS — rawcut 0.1.0 (2026-12-10)
+# BUILD_STATUS — rawcut 0.2.0 (2026-12-17)
 
 Environment: macOS 27.0.1 arm64 (M1 Pro, 16 GB), ffmpeg 9.1 (Homebrew ffmpeg-full, keg-only), Python 3.12.16
 venv (uv), Pillow 13 + raqm 0.11/HarfBuzz 14.5 (via Homebrew fribidi), OpenCV 4.14, faster-whisper 1.2.1,
 OpenTimelineIO 0.18.1. Skill installed: `~/.claude/skills/rawcut → rawcut/` (symlink).
 
-**Test evidence:** `rawcut/bin/rawcut-test` → **27 passed** (unit + integration + ASR), ~90 s.
+**Test evidence:** `rawcut/bin/rawcut-test` → **104 passed** (unit + integration + ASR + Remotion), ~4 min.
 Adapters exercised by tests are recorded in `rawcut/tests/last_run.json` and shown by `doctor`.
 
 ## Status matrix
@@ -27,7 +27,10 @@ Adapters exercised by tests are recorded in `rawcut/tests/last_run.json` and sho
 | Learning: scoped records, promotion, counterexamples, rollback, reset, stats | ✅ tested | lifecycle test; stats from recorded events |
 | Heuristic autoplan (montage / talking head / typography) | ✅ run | validated plans; clearly labelled heuristic |
 | Local placeholder TTS (macOS say) | ✅ tested | ASR fixture |
-| Remotion / Blender adapters | ⏸ optional, not installed | documented upgrade path |
+| Faceless explainer engine (Remotion 4.0.550): word-anchored scenes, 18 components, 2 themes, karaoke captions, QC X01–X06 | ✅ tested | `tests/test_explainer_*.py`: ±1-frame word sync on render, determinism (framemd5), cache, failure leaves no cache, −14 LUFS, visual review of every component in both themes |
+| Roman Hinglish captions from Devanagari ASR + corrections | ✅ tested (unit) | ITRANS + glossary; corrections survive re-transcription |
+| Transcript-vs-audio sync measurement (`sync-check`) | ✅ tested on synthetic speech | median error < 25 ms on placed `say` words; **not yet measured on the user's real VO** |
+| Blender adapter | ⏸ optional, not installed | documented upgrade path |
 | DaVinci Resolve API | ⛔ blocked | needs Resolve Studio running |
 | Cloud generation (image/video/voice) | ⛔ not configured by design | requires explicit authorization + key |
 | Folder watcher | ⏸ not implemented | manual invocation is the supported path |
@@ -45,6 +48,11 @@ Adapters exercised by tests are recorded in `rawcut/tests/last_run.json` and sho
 9. Tempo reported for non-rhythmic audio → pulse confidence (onset contrast × periodicity).
 
 ## Known limitations / next actions
+- Explainer: 60 s of 1080×1920 renders in ~35–70 s of Remotion time on this M1 Pro (measured 34.4 s for 1800
+  frames of the component gallery, 68.9 s for a cold first render); any change re-renders the whole picture.
+- Explainer sync on real Hinglish VO is unmeasured until the user's first recording (`rawcut sync-check`); if p90
+  error > 2 frames, a local forced aligner is the planned follow-up.
+- Emoji in explainer text use the system emoji font (not bundled; QC X05e flags them).
 - NLE import of `.otio`/`.edl` untested (no NLE on this machine) — test in Resolve/Premiere.
 - Stabilization, HDR tone-mapping and speed ramps run in code paths but lack dedicated fixture assertions.
 - Motion smoothness, lip sync and audio phrasing cannot be judged from stills; reviews say so.

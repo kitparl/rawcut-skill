@@ -1,0 +1,22 @@
+{
+  "name": "rawcut-remotion",
+  "private": true,
+  "version": "0.2.0",
+  "description": "rawcut explainer compositions (Remotion). Individual-use license (free for individuals / orgs <= 3 people).",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "studio": "remotion studio src/index.ts"
+  },
+  "dependencies": {
+    "@remotion/cli": "4.0.550",
+    "@remotion/renderer": "4.0.550",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "remotion": "4.0.550"
+  },
+  "devDependencies": {
+    "@types/react": "19.3.4",
+    "lucide-static": "1.93.0",
+    "typescript": "5.9.3"
+  }
+}

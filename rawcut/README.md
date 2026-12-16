@@ -35,6 +35,7 @@ Originals are never modified. Versions are never overwritten. Spaces, Unicode an
 - "Create a 30-second kinetic typography ad from this script. No footage. Premium, not generic."
 - "Take Project_B's 40 minutes and make three distinct 45-second reels, each with its own hook."
 - "Make an educational Hindi explainer with animated diagrams and captions."
+- "Here's my voiceover on race conditions — make a faceless neon-hud explainer; the DB should appear when I say database." (needs `setup.sh --remotion`; see `workflows/explainer.md`)
 - "Analyze the references and build a style profile — don't render."
 - "Revise the approved reel: keep the visuals, replace the music."
 - "Approved." → Claude records your approval (only when you say it) and delivers.

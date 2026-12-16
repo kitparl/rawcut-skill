@@ -21,6 +21,15 @@ else
   [ -d .venv ] || python3 -m venv .venv
   PIP=".venv/bin/python -m pip install"
 fi
+if [ "$1" = "--remotion" ]; then
+  command -v node >/dev/null 2>&1 || { echo "node: MISSING (need Node 20+, e.g. via nvm)"; exit 1; }
+  printf "Install Remotion + headless Chrome (~200 MB download) into %s/remotion? [y/N] " "$DIR"
+  read -r ans; [ "$ans" = "y" ] || [ "$ans" = "Y" ] || { echo "skipped"; exit 0; }
+  (cd remotion && npm ci --no-audit --no-fund && npx remotion browser ensure)
+  mkdir -p remotion/public/fonts && cp -R assets/fonts/. remotion/public/fonts/
+  bin/rawcut doctor || true
+  exit 0
+fi
 if [ "$1" = "--minimal" ]; then
   $PIP "pillow>=11" "numpy>=1.26" "pyyaml>=6" "jsonschema>=4.20" "fonttools>=4.50" "pytest>=8"
 else

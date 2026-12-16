@@ -235,6 +235,10 @@ def technical_qc(ws, project: str, tl: dict, out: Path, render_report: dict | No
     if cap:
         ck.add("C01", "caption timing/reading speed", "pass" if not cap.get("warnings") else "fail", "minor",
                cap.get("warnings") or len(cap.get("cues", [])))
+    v1 = tl["tracks"]["video"]
+    if v1 and v1[0]["type"] == "explainer":
+        from .explainer.qc import explainer_checks
+        ck.items += explainer_checks(v1[0]["props"], cfg)
     po = plan_output or {}
     if po.get("max_duration"):
         ck.add("D01", "within max duration", "pass" if dur <= float(po["max_duration"]) + 1e-6 else "fail", "major",

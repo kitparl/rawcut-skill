@@ -1,6 +1,15 @@
-# Remotion adapter (optional — not installed)
-Status: **not implemented / not tested**. The built-in Pillow engine covers typography and motion graphics.
-Why optional: Remotion needs Node + a headless Chromium download, and its license requires a paid company
-license for organizations above a small size — the user must confirm licensing before use.
-Upgrade path: render a component sequence to ProRes 4444 alpha with `npx remotion render`, ingest it as an
-overlay asset (`overlays:` with `layout: full`), keep the canonical timeline as the source of truth.
+# Remotion adapter (installed: faceless explainer engine)
+
+Status: **implemented and tested** (`tests/test_explainer_render.py`, marker `remotion`).
+Pinned: remotion / @remotion/cli / @remotion/renderer 4.0.550, React 19.3.1 (`remotion/package-lock.json`).
+
+Install: `setup.sh --remotion` (asks first; needs Node 20+; downloads ~200 MB headless Chrome and copies
+`assets/fonts` into `remotion/public/fonts`).
+
+License: Remotion is free for individuals and companies of up to 3 people. The current user is an individual.
+A larger organization must buy a Remotion company license before using this adapter.
+
+How it is used: plans with an `explainer:` section compile to one V1 clip of type `explainer`; the renderer calls
+`rawcut.explainer.remotion.render_video()` (`npx remotion render src/index.ts Explainer …`) and caches the
+segment by props hash. Audio, loudness, QC, review and delivery stay in rawcut.
+Scrub a version: `rawcut studio-preview -p P`.

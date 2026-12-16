@@ -1,0 +1,30 @@
+import {cancelRender, continueRender, delayRender, staticFile} from 'remotion';
+
+// Local fonts only (copied from rawcut/assets/fonts by setup.sh). Never loaded from the network.
+const FACES: [string, string, string][] = [
+  ['Inter', 'Inter/Inter[opsz,wght].ttf', '100 900'],
+  ['Space Grotesk', 'SpaceGrotesk/SpaceGrotesk[wght].ttf', '300 700'],
+  ['JetBrains Mono', 'JetBrainsMono/JetBrainsMono[wght].ttf', '100 800'],
+  ['Mukta', 'Mukta/Mukta-Regular.ttf', '400'],
+  ['Mukta', 'Mukta/Mukta-Medium.ttf', '500'],
+  ['Mukta', 'Mukta/Mukta-SemiBold.ttf', '600'],
+  ['Mukta', 'Mukta/Mukta-Bold.ttf', '700'],
+  ['Mukta', 'Mukta/Mukta-ExtraBold.ttf', '800'],
+];
+
+const url = (rel: string) => staticFile(`fonts/${rel}`); // staticFile() URL-encodes special characters itself
+
+let loaded = false;
+export const loadFonts = () => {
+  if (loaded || typeof document === 'undefined') return;
+  loaded = true;
+  const handle = delayRender('fonts');
+  Promise.all(
+    FACES.map(([family, rel, weight]) => {
+      const f = new FontFace(family, `url(${url(rel)})`, {weight});
+      return f.load().then((ff) => (document.fonts as unknown as Set<FontFace>).add(ff));
+    }),
+  )
+    .then(() => continueRender(handle))
+    .catch((e) => cancelRender(e)); // a missing font must fail the render, never fall back silently
+};

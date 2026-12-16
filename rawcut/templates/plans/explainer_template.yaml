@@ -1,0 +1,184 @@
+# Faceless explainer plan. Claude writes this from the user's voiceover transcript (`rawcut words -p P`).
+# Every timed thing is anchored to a spoken word so the picture follows the voice.
+# One example of every component type follows; delete what the story doesn't need.
+project: MY_PROJECT
+title: "Race condition in 60 seconds"
+output: {profile: vertical, fps: 30, platform: instagram_reels}
+explainer:
+  series: default            # brand.yaml series key (theme comes from the series)
+  # theme: mono-dot          # optional override: mono-dot | neon-hud
+  episode: 1
+  voice: 01_RAW_CLIPS/MY_PROJECT/vo.wav
+  tail: 1.0
+  captions: {style: karaoke}
+  scenes:
+    - id: hook
+      title: "1 iPhone, 2 orders"
+      state: problem
+      note: "hook: show the bug in one picture before explaining it"
+      elements:
+        - id: hook_title
+          type: title_card
+          props: {text: "RACE CONDITION", sub: "classic interview question"}
+          slot: center
+          in: "word:race condition"
+    - id: setup
+      on: "word:app"
+      title: "Two buyers, one stock"
+      elements:
+        - id: phone_a
+          type: phone
+          props:
+            caption: "Aman"
+            screen: {type: notification, props: {app: "Shop", title: "Order placed", body: "iPhone 16 · 1 left", time: "now"}}
+          slot: {x: 0.06, y: 0.24, w: 0.40, h: 0.42}
+        - id: alert
+          type: notification
+          props: {app: "Shop", title: "Payment received", body: "₹79,900 · Order #2041", time: "now"}
+          slot: {x: 0.48, y: 0.26, w: 0.39, h: 0.16}
+          in: "word:payment"
+        - id: line
+          type: text
+          props: {text: "dono ne ek saath Buy Now dabaya", size: m}
+          slot: bottom
+          in: "word:saath"
+    - id: inbox
+      on: "word:mail"
+      title: "What the user sees"
+      elements:
+        - id: chat1
+          type: chat
+          props:
+            title: "Support"
+            messages:
+              - {from: them, text: "Order confirmed!"}
+              - {from: me, text: "Mera bhi confirm hua?"}
+              - {from: them, text: "Sorry, out of stock", at: "word:sorry"}
+          slot: center
+    - id: login
+      on: "word:login"
+      title: "Captive portal"
+      elements:
+        - id: portal
+          type: browser
+          props:
+            url: "login.college-wifi.local/redirect"
+            title: "College Wi-Fi Login"
+            children:
+              - {type: form, props: {title: "Sunrise College", subtitle: "Wi-Fi Login",
+                                     fields: [{label: "Roll no.", value: "21CS069"}, {label: "Password", value: "secret12", secret: true}],
+                                     button: "Login"}}
+          slot: full
+    - id: networks
+      on: "word:wifi"
+      title: "Your laptop's secret"
+      elements:
+        - id: wifi
+          type: list
+          props:
+            title: "Wi-Fi"
+            items:
+              - {text: "Sharma Family 5G", sub: "Secured"}
+              - {text: "Pretty Fly for a WiFi", sub: "Secured"}
+              - {text: "Chironji Lal 5G", sub: "Connected", active: true, at: "word:connected"}
+          slot: center
+        - id: form1
+          type: form
+          props: {title: "Sign in", fields: [{label: "Email", value: "you@college.edu"}], button: "Continue"}
+          slot: bottom
+          in: "word:sign"
+    - id: news
+      on: "word:announced"
+      title: "It was public"
+      elements:
+        - id: post
+          type: social_card
+          props: {name: "Example Analyst", handle: "@analyst", outlet: "Example News", date: "19 Nov",
+                  text: "Headcount should trend down over time."}
+          source: "replace with the real article URL, or set illustrative: true"
+          slot: center
+    - id: fix
+      on: "word:atomic"
+      title: "Atomic update"
+      state: solution
+      elements:
+        - id: sql
+          type: code_card
+          props:
+            lang: sql
+            title: "1 atomic query"
+            code: "UPDATE products\nSET stock = stock - 1\nWHERE id = 'iphone'\n  AND stock > 0;"
+            highlight_lines: [4]
+          slot: top
+          in: "word:query"
+        - id: shell
+          type: terminal
+          props: {title: "psql", lines: ["$ psql shop", "UPDATE 1", "UPDATE 0   -- second buyer rejected"]}
+          slot: bottom
+          enter: type
+          in: "word:second"
+    - id: flow
+      on: "word:server"
+      title: "Where the request goes"
+      note: "diagram builds node by node as each part is named"
+      elements:
+        - id: arch
+          type: diagram
+          props:
+            nodes:
+              - {id: app, icon: phone, label: "App", at: [0, 0]}
+              - {id: api, icon: api, label: "API", at: [1, 1], in: "word:api"}
+              - {id: cache, icon: cache, label: "Cache", sub: "Redis", at: [0, 2], in: "word:cache"}
+              - {id: db, icon: database, label: "Database", at: [2, 2], in: "word:database", state: problem}
+            edges:
+              - {from: app, to: api, packets: 2}
+              - {from: api, to: cache, label: "GET", in: "word:cache"}
+              - {from: api, to: db, label: "stock - 1", packets: 3, state: problem, in: "word:database"}
+          slot: full
+        - id: router_icon
+          type: icon
+          props: {name: router, label: "router"}
+          slot: {x: 0.62, y: 0.24, w: 0.25, h: 0.14}
+    - id: scale
+      on: "word:germany"
+      title: "Biggest R&D hub"
+      elements:
+        - id: world
+          type: map
+          props:
+            highlight:
+              - {lon: 9.0, lat: 49.3, label: "Germany", sub: "HQ"}
+              - {lon: 77.6, lat: 12.97, label: "Bengaluru", sub: "17,000+ people", in: "word:bengaluru"}
+          slot: top
+        - id: people
+          type: counter
+          props: {from: 0, to: 10000, suffix: "+", label: "roles affected"}
+          source: "replace with the real report URL"
+          slot: bottom
+    - id: numbers
+      on: "word:minutes"
+      title: "Morning time spent"
+      elements:
+        - id: bars
+          type: bar_chart
+          props: {title: "minutes per day", unit: "min", items: [{label: "Meditation", value: 15, highlight: true},
+                                                                {label: "Coffee", value: 10}, {label: "Journal", value: 8}]}
+          illustrative: true
+          slot: top
+        - id: trend
+          type: line_chart
+          props: {title: "headcount", points: [{x: "2023", y: 107602}, {x: "2024", y: 109121}, {x: "2025", y: 110650},
+                                               {x: "2026", y: 113076}]}
+          illustrative: true
+          slot: bottom
+    - id: outro
+      on: "word:follow"
+      elements:
+        - id: end
+          type: end_card
+          props: {line: "Kal ka topic: caching", cta: "Follow"}
+          slot: center
+audio:
+  voiceover:
+    - asset: 01_RAW_CLIPS/MY_PROJECT/vo.wav
+knowledge_applied: []

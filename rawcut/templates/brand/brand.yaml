@@ -1,0 +1,8 @@
+# Brand for explainer series. Copy to 03_MISC_ASSETS/brand.yaml in your workspace and edit.
+# Placeholders are intentional: the user decides series name, handle and colors later.
+handle: "@yourhandle"
+series:
+  default:
+    name: "YOUR SERIES"
+    theme: neon-hud        # mono-dot | neon-hud
+    # accent: "#39FF88"    # optional color override

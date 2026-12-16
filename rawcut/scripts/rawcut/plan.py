@@ -119,6 +119,10 @@ class Compiler:
 
     # ---------------------------------------------------------------- compile
     def compile(self, plan: dict, version: int, parent_version: int | None = None) -> dict:
+        if isinstance(plan.get("explainer"), dict):  # YAML 1.1 reads a bare `on:` key as boolean True
+            plan = dict(plan, explainer=dict(plan["explainer"], scenes=[
+                {("on" if k is True else k): v for k, v in sc.items()} if isinstance(sc, dict) else sc
+                for sc in plan["explainer"].get("scenes") or []]))
         errs = validate_plan_schema(plan)
         if errs:
             raise StudioError(E_VALIDATION, f"plan does not match schema ({len(errs)} issues)",
@@ -136,7 +140,10 @@ class Compiler:
         music_items = list((plan.get("audio") or {}).get("music") or [])
         beats = self._music_beats(music_items, plan.get("beat_sync"))
 
-        video, audio = self._compile_v1(plan.get("video") or [], style, beats, plan.get("beat_sync") or {})
+        if plan.get("explainer") is not None:
+            video, audio = self._compile_explainer(plan, W, H)
+        else:
+            video, audio = self._compile_v1(plan.get("video") or [], style, beats, plan.get("beat_sync") or {})
         total = video[-1]["tl_out"] if video else 0
         if total <= 0:
             raise StudioError(E_VALIDATION, "plan produces an empty timeline", "add at least one video/image/color item")
@@ -161,7 +168,9 @@ class Compiler:
                            "knowledge_applied": plan.get("knowledge_applied") or [], "notes": self.provenance},
         }
         cap = plan.get("captions") or {}
-        if cap.get("enabled", bool(cap)):
+        if video and video[0]["type"] == "explainer":
+            tl["captions"] = self._explainer_captions(video[0]["props"])
+        elif cap.get("enabled", bool(cap)):
             tl["captions"] = self._compile_captions(cap, tl)
         tgt = out.get("target_duration")
         dur_s = T.frames_to_sec(total, fps)
@@ -478,6 +487,58 @@ class Compiler:
         return {"loudness": loud, "dialogue_cleanup": (a.get("dialogue") or {}).get("cleanup", d["dialogue_cleanup"]),
                 "dialogue_gain_db": float((a.get("dialogue") or {}).get("gain_db", 0.0)),
                 "ducking": duck, "silent": bool(a.get("silent", False))}
+
+    def _compile_explainer(self, plan: dict, W: int, H: int) -> tuple[list, list]:
+        """Explainer plans: V1 is one Remotion-rendered clip; picture timing comes from spoken words."""
+        from .explainer.brand import load_brand
+        from .explainer.compile import compile_explainer
+        from .explainer.words import word_list
+        if plan.get("video"):
+            raise StudioError(E_VALIDATION, "a plan has either `explainer:` or `video:`, not both",
+                              "faceless explainers draw every frame; put footage in a separate plan")
+        ex = plan["explainer"]
+        if not isinstance(ex.get("voice"), str):
+            raise StudioError(E_VALIDATION, "explainer.voice is required (the voiceover asset)")
+        va = self.asset(ex["voice"])
+        vo_items = [it for it in (plan.get("audio") or {}).get("voiceover") or []
+                    if self.asset(it["asset"])["id"] == va["id"]]
+        if not vo_items:
+            raise StudioError(E_VALIDATION, f"explainer.voice {ex['voice']!r} must also be listed in audio.voiceover",
+                              "the voice drives both the picture timing and the mix")
+        if len(vo_items) > 1:
+            raise StudioError(E_VALIDATION, f"explainer.voice {ex['voice']!r} is listed {len(vo_items)} times in "
+                              "audio.voiceover", "list the explainer voice once (one continuous take drives timing)")
+        vo = vo_items[0]
+        media_d = float(va["probe"]["duration"] or 0)
+        s_in, at = parse_time(vo.get("in", 0)), parse_time(vo.get("at", 0))
+        s_out = parse_time(vo["out"]) if "out" in vo else (s_in + parse_time(vo["duration"]) if "duration" in vo
+                                                           else media_d)
+        s_out = min(s_out, media_d)
+        offset = at - s_in
+        words = [w for w in word_list(self.ws, self.project, va["id"]) if s_in <= w.start < s_out]
+        for w in words:  # source time -> timeline time (only words inside the used part of the take)
+            w.start, w.end = round(w.start + offset, 3), round(min(w.end, s_out) + offset, 3)
+        voice_frames = T.sec_to_frames(at + (s_out - s_in), self.fps)
+        from .explainer.words import unapplied_corrections
+        for u in unapplied_corrections(self.ws, self.project, va["id"]):
+            self.warnings.append(f"caption correction not applied (word not found near {u['at']}s): "
+                                 f"{u['old_norm']!r} -> {u['new']!r}; re-check with `rawcut words`")
+        props = compile_explainer(ex, words, fps=self.fps, W=W, H=H, brand=load_brand(self.ws),
+                                  voice_frames=voice_frames)
+        self.provenance.append(f"explainer: {len(props['scenes'])} scenes timed to {len(words)} spoken words of "
+                               f"{va['path']}")
+        clip = {"id": "explainer", "type": "explainer", "tl_in": 0, "tl_out": props["durationInFrames"],
+                "props": props, "note": ex.get("note")}
+        return [clip], []
+
+    def _explainer_captions(self, props: dict) -> dict:
+        """SRT/VTT sidecar cues from the same Roman words the picture shows (karaoke is drawn by Remotion)."""
+        cues = [{"start_frame": c["inF"], "end_frame": c["outF"], "text": " ".join(w["text"] for w in c["words"]),
+                 "lines": [" ".join(w["text"] for w in c["words"])],
+                 "words": [{"w": w["text"], "s_frame": w["inF"], "e_frame": w["outF"], "p": 1.0} for w in c["words"]]}
+                for c in props["captions"]]
+        return {"language": "hi-Latn", "source": "transcript", "burn_in": False, "style": "karaoke", "props": {},
+                "cues": cues, "warnings": [], "kind": "accessible"}
 
     def _compile_captions(self, cap: dict, tl: dict) -> dict:
         from .captions import build_cues, check_cues, parse_srt

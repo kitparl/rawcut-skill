@@ -1,5 +1,8 @@
 # Motion graphics & typography-only films (GENERATIVE mode)
 
+> Faceless tech explainers (UI mocks, diagrams, dot icons, voice-synced karaoke) use the Remotion engine:
+> see `workflows/explainer.md`. This page covers the built-in Pillow engine.
+
 When there is no footage (or text carries the story), build the film from type, shape, color and sound.
 
 1. **Script → beats.** Write or tighten the script. One idea per beat; 3–7 words on screen at a time for
