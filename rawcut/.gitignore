@@ -3,3 +3,7 @@ __pycache__/
 *.pyc
 .pytest_cache/
 tests/last_run.json
+remotion/node_modules/
+remotion/public/fonts/
+remotion/public/props/
+remotion/out/

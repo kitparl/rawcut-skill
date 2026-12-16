@@ -395,6 +395,91 @@ def cmd_tts(args):
     _out(args, {"path": ws.rel(out)}, f"placeholder voiceover (synthetic, disclose): {ws.rel(out)}")
 
 
+def cmd_words(args):
+    from .explainer.words import add_correction, word_list
+    ws = _ws(args)
+    p = _proj(ws, args)
+    aid = _transcript_asset(ws, p, args.asset)
+    for fx in args.fix or []:
+        try:
+            left, new = fx.split("=", 1)
+            old, at = left.rsplit("@", 1)
+            add_correction(ws, p, aid, old=old, at=float(at), new=new)
+        except ValueError as e:
+            raise StudioError("E_VALIDATION", f"bad --fix {fx!r}", 'use --fix "OLD@SECONDS=NEW"') from e
+    from .explainer.words import unapplied_corrections
+    words = word_list(ws, p, aid)
+    low = [w.i for w in words if w.prob < 0.5]
+    lost = unapplied_corrections(ws, p, aid)
+    obj = {"asset": aid, "words": [{"i": w.i, "roman": w.roman, "text": w.text, "start": w.start, "end": w.end,
+                                    "prob": w.prob} for w in words], "low_confidence": low,
+           "unapplied_corrections": lost}
+    lines = [f"{w.i:>4}  {w.start:7.2f}  {w.roman:<20} {w.text}{'   LOW' if w.prob < 0.5 else ''}" for w in words]
+    lines.append(f"{len(low)} low-confidence word(s); fix with --fix \"OLD@SECONDS=NEW\"")
+    lines += [f"NOT APPLIED: {u['old_norm']!r}@{u['at']} -> {u['new']!r} (word not found; re-add with --fix)" for u in lost]
+    _out(args, obj, "\n".join(lines))
+
+
+def _transcript_asset(ws, project: str, ref: str | None) -> str:
+    if ref:
+        if ref.startswith("a_"):
+            return ref
+        from .ingest import load_inventory
+        from .ingest import find_asset
+        return find_asset(ws, project, load_inventory(ws, project), ref)["id"]
+    d = ws.project_state_dir(project) / "transcripts"
+    ids = sorted({f.name.split(".")[0] for f in d.glob("*.json")}) if d.is_dir() else []
+    if len(ids) != 1:
+        raise StudioError("E_VALIDATION" if ids else "E_NOT_FOUND",
+                          f"{len(ids)} transcribed assets in {project}",
+                          "pass --asset <id or path>" if ids else f"run: rawcut analyze -p {project} --transcribe")
+    return ids[0]
+
+
+def cmd_sync_check(args):
+    from .explainer.sync import measure_sync
+    from .explainer.words import word_list
+    ws = _ws(args)
+    p = _proj(ws, args)
+    aid = _transcript_asset(ws, p, args.asset)
+    from .ingest import load_inventory
+    a = next((x for x in load_inventory(ws, p)["assets"] if x["id"] == aid), None)
+    if not a:
+        raise StudioError("E_NOT_FOUND", f"asset {aid} not in inventory", f"run: rawcut ingest -p {p}")
+    fps = float(args.fps or C.load(ws)["render"]["fps"])
+    res = measure_sync(ws.abs(a["path"]), word_list(ws, p, aid), fps=fps)
+    res["frames"] = {"fps": fps, "median": round((res["median_ms"] or 0) / 1000 * fps, 2),
+                     "p90": round((res["p90_ms"] or 0) / 1000 * fps, 2)}
+    write_json(ws.project_state_dir(p) / "explainer" / f"sync_{aid}.json", dict(res, measured_at=now_iso()))
+    _out(args, res, f"words measured {res['n']} (no clear onset: {res['missed']}); |error| median {res['median_ms']} ms, "
+                    f"p90 {res['p90_ms']} ms, bias {res['bias_ms']} ms\n{res['verdict']}")
+
+
+def cmd_studio_preview(args):
+    import subprocess
+    from .explainer.remotion import REMOTION_DIR, studio_command
+    from .ops import load_timeline
+    ws = _ws(args)
+    p = _proj(ws, args)
+    v, tl = load_timeline(ws, p, args.version)
+    v1 = tl["tracks"]["video"]
+    if not v1 or v1[0]["type"] != "explainer":
+        raise StudioError("E_VALIDATION", f"v{v:03d} is not an explainer version", "studio-preview is for explainer plans")
+    pf = REMOTION_DIR / "public" / "props" / f"{p}_v{v:03d}.json"
+    pf.parent.mkdir(parents=True, exist_ok=True)
+    pf.write_text(dumps(v1[0]["props"]))
+    cmd = studio_command(pf)
+    obj = {"version": v, "props_file": str(pf), "command": " ".join(cmd),
+           "url": "http://localhost:3000 (Remotion picks the next free port if 3000 is busy; see its output)",
+           "started": False}
+    if not args.dry_run:
+        subprocess.Popen(cmd, cwd=REMOTION_DIR, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                         start_new_session=True)
+        obj["started"] = True
+    _out(args, obj, f"Remotion Studio for v{v:03d}: {obj['url']} (scrub only; edits happen in the plan)"
+                    + ("" if obj["started"] else f"\nrun: {obj['command']}"))
+
+
 def cmd_learn(args):
     from .learn import Knowledge
     ws = _ws(args)
@@ -574,6 +659,15 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--duration", type=float, default=4.0)
     p.add_argument("--at", default="0.2,0.6,1.5,3.0")
     p.add_argument("--out")
+    p = P("words", cmd_words, "Roman Hinglish word list of a transcript (times, low-confidence); --fix corrections")
+    p.add_argument("--asset", help="asset id or path (default: the only transcribed asset)")
+    p.add_argument("--fix", action="append", help='correction "OLD@SECONDS=NEW" (repeatable)')
+    p = P("sync-check", cmd_sync_check, "measure transcript word-time error against the audio (explainer sync)")
+    p.add_argument("--asset", help="asset id or path (default: the only transcribed asset)")
+    p.add_argument("--fps", type=float, help="frame rate for the 2-frame verdict (default: render.fps)")
+    p = P("studio-preview", cmd_studio_preview, "open Remotion Studio on an explainer version to scrub it")
+    p.add_argument("--version", default="latest")
+    p.add_argument("--dry-run", action="store_true", help="write props and print the command; don't start it")
     p = P("tts", cmd_tts, "local placeholder voiceover via macOS say (synthetic; disclose)")
     p.add_argument("--text", required=True)
     p.add_argument("--voice", default="Samantha")

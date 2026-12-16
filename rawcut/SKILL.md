@@ -43,7 +43,8 @@ Simple asks get a compact path (e.g. "add Hindi captions to v3" = revise → bui
 |---|---|
 | Footage-driven edit (reel, short, highlights, documentary) | `workflows/edit.md`, `modules/story-and-retention.md` |
 | Talking head / podcast clip / interview | `workflows/edit.md#talking-head`, `modules/multilingual-captions.md` |
-| Typography-only / no footage / explainer / motion graphics | `workflows/motion-graphics.md`, `modules/typography-and-layout.md` |
+| Faceless explainer / animated tech reel (UI mocks, diagrams, voice-synced) | `workflows/explainer.md` |
+| Typography-only / no footage / motion graphics | `workflows/motion-graphics.md`, `modules/typography-and-layout.md` |
 | Captions, Hindi/Hinglish, translation | `modules/multilingual-captions.md` |
 | Music, VO, SFX, ducking, loudness | `workflows/audio.md`, `modules/sound-design.md` |
 | Look/grade, HDR, mixed cameras | `workflows/color.md` |
@@ -71,6 +72,7 @@ Quality: `draft` (fast, ½-res, light review) · `standard` · `premium` (defaul
 - `video:` is V1, sequential; `transition:` overlaps the previous clip. Items: `asset` (+`in`/`out`), `image` (+`duration`), `color` (solid/gradient card), `freeze`.
 - Anchor timed things to picture so they survive cut changes: `at: "@clip_id+0.3"`, `end: "@clip_id.end"`.
 - `focus: auto` = face/saliency reframing path; `fit: fill|fit|blur_fill`; `punch_in: 1.06`; `speed`/`speed_ramp`; `stabilize: true`; `audio: {lead: 0.3}` for J-cuts.
+- Faceless explainers use an `explainer:` section instead of `video:` (Remotion; `workflows/explainer.md`).
 - `graphics:` components — title, text, kinetic, lower_third, quote, stat, bar_chart, callout, logo, end_card, progress_bar, shape, image, scrim, background. Type systems: editorial, swiss_minimal, luxury, bold_social, tech_clean, documentary (`$R presets`).
 - Every creative choice gets a `note:` (why). Cite applied knowledge ids in `knowledge_applied:`.
 

@@ -10,3 +10,4 @@ opencv-python-headless<5   # Haar face detection for reframing (removed in OpenC
 opentimelineio>=0.17       # editable timeline handoff
 # Dev
 pytest>=8
+indic-transliteration>=2.3

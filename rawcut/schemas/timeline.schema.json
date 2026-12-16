@@ -187,7 +187,8 @@
           "enum": [
             "video",
             "image",
-            "color"
+            "color",
+            "explainer"
           ]
         },
         "tl_in": {

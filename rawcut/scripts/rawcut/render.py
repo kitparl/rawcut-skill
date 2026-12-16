@@ -176,6 +176,9 @@ class Renderer:
     def _seg_key(self, clip: dict, W: int, H: int, frames: int, alpha: bool) -> str:
         asset_sha = (self._assets.get(clip.get("asset_id")) or {}).get("sha256")
         keep = {k: v for k, v in clip.items() if k not in ("note", "tl_in", "tl_out", "transition_in", "id", "layout_px")}
+        if clip.get("type") == "explainer":
+            from .explainer.remotion import lock_sha
+            keep = dict(keep, _remotion_lock=lock_sha())
         return sha256_obj({"v": SEG_VERSION, "clip": keep, "W": W, "H": H, "frames": frames, "fps": str(self.fps),
                            "q": self.q["segment"], "flags": self.flags, "alpha": alpha, "sha": asset_sha,
                            "style_grade": (self.tl.get("style") or {}).get("grade"),
@@ -188,6 +191,8 @@ class Renderer:
         if out.exists() and out.stat().st_size > 0:
             self.report["segments"].append({"id": clip["id"], "cache_hit": True, "file": out.name})
             return out
+        if clip["type"] == "explainer":
+            return self._explainer_segment(clip, W, H, frames, out)
         t0 = time.monotonic()
         fps = self.fps
         dur = T.frames_to_sec(frames, fps)
@@ -246,6 +251,32 @@ class Renderer:
         os.replace(tmp, out)
         self.report["segments"].append({"id": clip["id"], "cache_hit": False, "file": out.name,
                                         "seconds": round(time.monotonic() - t0, 2)})
+        return out
+
+    def _explainer_segment(self, clip: dict, W: int, H: int, frames: int, out: Path) -> Path:
+        """Remotion draws the whole picture; ffmpeg normalizes it to the segment spec (codec, BT.709 tags)."""
+        from .explainer.remotion import render_video
+        t0 = time.monotonic()
+        props = clip["props"]
+        raw = self.tmp / f"explainer_{out.stem}.mp4"
+        tmp = out.with_name(f".{out.stem}.tmp{out.suffix}")
+        try:
+            rr = render_video(props, raw, fps=self.fps, frames=props["durationInFrames"], width=props["width"],
+                              height=props["height"], scale=self.scale,
+                              concurrency=self.cfg.get("explainer", {}).get("concurrency"))
+            fps = self.fps
+            graph = f"[0:v]scale={W}:{H}:flags={self.flags},setsar=1,format=yuv420p,{SETPARAMS}[out]"
+            proc.run([tools.ffmpeg_path(), "-hide_banner", "-v", "error", "-y", "-i", str(raw),
+                      "-filter_complex", graph, "-map", "[out]", "-an", "-frames:v", str(frames),
+                      *_venc(self.q, fps, False), *COLOR_TAGS, "-r", f"{fps.numerator}/{fps.denominator}", str(tmp)],
+                     timeout=self.cfg["engine"]["render_timeout_s"])
+            os.replace(tmp, out)
+        finally:
+            tmp.unlink(missing_ok=True)
+            raw.unlink(missing_ok=True)
+        self.report["segments"].append({"id": clip["id"], "cache_hit": False, "file": out.name,
+                                        "seconds": round(time.monotonic() - t0, 2),
+                                        "remotion": {"version": rr["remotion_version"], "seconds": rr["seconds"]}})
         return out
 
     def _stabilize(self, clip: dict, src: Path, s0: float, s1: float) -> list[str]:

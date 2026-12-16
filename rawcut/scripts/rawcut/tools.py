@@ -207,9 +207,12 @@ def capability_report(tested: dict | None = None) -> dict:
         limitations=["no graphics/effects/multi-track; import unverified"], use="EDL handoff")
 
     # Optional / external adapters
-    add("remotion", "motion_graphics", shutil.which("npx") is not None and False, None,
-        limitations=["not installed; optional; Remotion license requires a company license for orgs > 3 people"],
-        use="React-based motion graphics (optional adapter, not required)")
+    from .explainer.remotion import remotion_available, remotion_version
+    _rv = remotion_available()
+    add("remotion", "motion_graphics", _rv, remotion_version() if _rv else None, ["explainer"],
+        limitations=["license: free for individuals / orgs <= 3 people; larger orgs need a company license"]
+        + ([] if _rv else ["not installed: run setup.sh --remotion"]),
+        use="faceless explainer engine (UI mocks, diagrams, karaoke captions)")
     add("blender", "3d_vfx", shutil.which("blender") is not None, None,
         limitations=["not installed" if not shutil.which("blender") else "adapter not exercised"],
         use="3D titles / particles (optional)")

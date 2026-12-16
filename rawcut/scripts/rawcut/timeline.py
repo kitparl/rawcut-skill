@@ -21,7 +21,7 @@ TRANSITIONS = {  # plan name -> ffmpeg xfade transition
     "fade_grays": "fadegrays",
 }
 FIT_MODES = {"fill", "fit", "blur_fill"}
-VIDEO_TYPES = {"video", "image", "color"}
+VIDEO_TYPES = {"video", "image", "color", "explainer"}
 AUDIO_ROLES = {"dialogue", "music", "sfx", "voiceover"}
 
 

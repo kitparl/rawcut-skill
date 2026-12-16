@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.2.0 — 2026-12-17 — faceless explainer engine (Remotion)
+- `explainer:` plan section → one Remotion-rendered V1 clip; audio, loudness, QC, review, revise, delivery unchanged.
+- Roman Hinglish word list from Devanagari ASR (ITRANS + casual rules + glossary); per-project corrections keyed by
+  (word, time) so they survive re-transcription (`rawcut words --fix`).
+- Word anchors (`word:x`, `word:x#2`, phrases, `id.end-0.5`, seconds) resolved to frames; ambiguous/missing words
+  are errors that list occurrences or the closest spoken words. Nested anchors for diagram nodes/edges, map pins,
+  chat messages, list rows.
+- Themes `mono-dot` and `neon-hud`; series frame with segmented progress, scene titles, problem/solution states,
+  karaoke captions. 18 components: title_card, text, code_card, phone, browser, chat, notification, form, list,
+  social_card, terminal, icon (dot-matrix Lucide glyphs), diagram (draw-on edges, packets), map (Natural Earth dot
+  grid), counter, bar_chart, line_chart, end_card. Data components need `source:` or `illustrative: true`.
+- QC X01–X06 (safe area, primary text size, hold time, caption band, glyph coverage, illustrative labels).
+- `rawcut sync-check` (transcript vs audio onsets), `rawcut studio-preview` (local Remotion Studio scrubbing).
+- Local fonts only (JetBrains Mono added, OFL); assets/LICENSES.md records fonts, icons (ISC) and map (public domain).
+
 ## 0.1.0 — 2026-12-10 — first working studio
 Engine
 - Workspace (four folders + `.studio`), path safety (traversal/symlink escape), Unicode project resolution.
