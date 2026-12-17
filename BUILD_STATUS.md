@@ -1,4 +1,4 @@
-# BUILD_STATUS — rawcut 0.2.0 (2026-12-17)
+# BUILD_STATUS — rawcut 0.3.0 (2026-12-17)
 
 Environment: macOS 27.0.1 arm64 (M1 Pro, 16 GB), ffmpeg 9.1 (Homebrew ffmpeg-full, keg-only), Python 3.12.16
 venv (uv), Pillow 13 + raqm 0.11/HarfBuzz 14.5 (via Homebrew fribidi), OpenCV 4.14, faster-whisper 1.2.1,
@@ -30,6 +30,8 @@ Adapters exercised by tests are recorded in `rawcut/tests/last_run.json` and sho
 | Faceless explainer engine (Remotion 4.0.550): word-anchored scenes, 18 components, 2 themes, karaoke captions, QC X01–X06 | ✅ tested | `tests/test_explainer_*.py`: ±1-frame word sync on render, determinism (framemd5), cache, failure leaves no cache, −14 LUFS, visual review of every component in both themes |
 | Roman Hinglish captions from Devanagari ASR + corrections | ✅ tested (unit) | ITRANS + glossary; corrections survive re-transcription |
 | Transcript-vs-audio sync measurement (`sync-check`) | ✅ tested on synthetic speech | median error < 25 ms on placed `say` words; **not yet measured on the user's real VO** |
+| Voice cleanup (`voice`): auto pause/filler cuts, approved retake cuts, remapped transcript, click-free joins | ✅ tested | `tests/test_voice.py`: kept words within 1 frame of their onset in the cut audio (placed synthetic speech), no clicks, decisions persist, deterministic rebuild, original untouched |
+| AI denoise (DeepFilterNet 0.5.6) | ⏸ code + auto-decision tested; binary **not yet installed** (`setup.sh --denoise`) | noise measurement + missing-binary warning tested; quality test skips until installed |
 | Blender adapter | ⏸ optional, not installed | documented upgrade path |
 | DaVinci Resolve API | ⛔ blocked | needs Resolve Studio running |
 | Cloud generation (image/video/voice) | ⛔ not configured by design | requires explicit authorization + key |

@@ -644,3 +644,8 @@ def test_sync_verdict_needs_enough_words():
     assert verdict({"n": 3, "missed": 0, "p90_ms": 10}, fps=30).startswith("too few")
     assert verdict({"n": 40, "missed": 2, "p90_ms": 50}, fps=30).startswith("ok")
     assert verdict({"n": 40, "missed": 2, "p90_ms": 120}, fps=30).startswith("drift")
+
+
+def test_norm_keeps_devanagari_marks():
+    from rawcut.explainer.words import norm
+    assert norm("उम्म,") == "उम्म" and norm("नहीं!") == "नहीं"

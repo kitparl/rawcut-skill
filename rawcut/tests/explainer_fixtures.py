@@ -55,3 +55,31 @@ def make_vo_project(ws, *, plan_extra: dict | None = None):
     return ws, pf
 
 
+
+
+def placed_speech(tmp_path, words_at, out_name: str = "vo.wav"):
+    """VO with each word spoken (macOS say) starting exactly at a known time (leading silence trimmed).
+    Returns (path, [(word, start, end)]) or (None, None) when `say` is unavailable."""
+    from rawcut import proc
+    from rawcut.fixtures import speech
+    from rawcut.probe import probe
+    from rawcut.tools import ffmpeg_path
+    parts, spans = [], []
+    for k, (w, t) in enumerate(words_at):
+        raw = speech(tmp_path / f"w{k}.wav", w)
+        if raw is None:
+            return None, None
+        trimmed = tmp_path / f"t{k}.wav"
+        proc.run([ffmpeg_path(), "-v", "error", "-y", "-i", str(raw), "-af",
+                  "silenceremove=start_periods=1:start_threshold=-50dB:start_silence=0,"
+                  "areverse,silenceremove=start_periods=1:start_threshold=-50dB:start_silence=0,areverse",
+                  str(trimmed)])
+        parts.append((trimmed, t))
+        spans.append((w, t, round(t + probe(trimmed)["duration"], 3)))
+    out = tmp_path / out_name
+    ins = [a for p, _ in parts for a in ("-i", str(p))]
+    chains = ";".join(f"[{i}:a]adelay={int(t * 1000)}:all=1[a{i}]" for i, (_, t) in enumerate(parts))
+    mix = "".join(f"[a{i}]" for i in range(len(parts))) + f"amix=inputs={len(parts)}:normalize=0:duration=longest[o]"
+    proc.run([ffmpeg_path(), "-v", "error", "-y", *ins, "-filter_complex", f"{chains};{mix}", "-map", "[o]",
+              "-ar", "48000", "-ac", "1", str(out)])
+    return out, spans

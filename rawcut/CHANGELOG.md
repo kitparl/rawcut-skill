@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.3.0 — 2026-12-17 — voice cleanup (AI denoise + auto-cut)
+- `rawcut voice`: derived "clean voice" WAV + remapped transcript and caption corrections; original untouched.
+- Auto: pauses > 0.6 s → 0.25 s, pure fillers (umm/uh/hmm/aa, Devanagari forms); never matlab/like/basically.
+- Repeated lines (≥ 3 words said again within 8 s) are listed as questions; cut only with `--approve N`.
+  Decisions persist; `--restore N` undoes automatic cuts. 15 ms crossfades at every cut (click-free).
+- AI denoise: DeepFilterNet binary (`setup.sh --denoise`), applied automatically only on noisy takes
+  (noise floor > −50 dBFS or SNR < 25 dB); `--denoise on|off` forces.
+- Fix: `norm()` kept Devanagari vowel signs/virama (they were stripped as punctuation).
+
 ## 0.2.0 — 2026-12-17 — faceless explainer engine (Remotion)
 - `explainer:` plan section → one Remotion-rendered V1 clip; audio, loudness, QC, review, revise, delivery unchanged.
 - Roman Hinglish word list from Devanagari ASR (ITRANS + casual rules + glossary); per-project corrections keyed by
