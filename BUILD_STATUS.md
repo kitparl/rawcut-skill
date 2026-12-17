@@ -1,4 +1,4 @@
-# BUILD_STATUS — rawcut 0.3.0 (2026-12-17)
+# BUILD_STATUS — rawcut 0.4.0 (2026-12-17)
 
 Environment: macOS 27.0.1 arm64 (M1 Pro, 16 GB), ffmpeg 9.1 (Homebrew ffmpeg-full, keg-only), Python 3.12.16
 venv (uv), Pillow 13 + raqm 0.11/HarfBuzz 14.5 (via Homebrew fribidi), OpenCV 4.14, faster-whisper 1.2.1,
@@ -32,6 +32,9 @@ Adapters exercised by tests are recorded in `rawcut/tests/last_run.json` and sho
 | Transcript-vs-audio sync measurement (`sync-check`) | ✅ tested on synthetic speech | median error < 25 ms on placed `say` words; **not yet measured on the user's real VO** |
 | Voice cleanup (`voice`): auto pause/filler cuts, approved retake cuts, remapped transcript, click-free joins | ✅ tested | `tests/test_voice.py`: kept words within 1 frame of their onset in the cut audio (placed synthetic speech), no clicks, decisions persist, deterministic rebuild, original untouched |
 | AI denoise (DeepFilterNet 0.5.6) | ⏸ code + auto-decision tested; binary **not yet installed** (`setup.sh --denoise`) | noise measurement + missing-binary warning tested; quality test skips until installed |
+| Scene kit (weather / mover / crowd / place) + custom components | ✅ tested | gallery renders + visual review both themes; custom component registered and rendered |
+| Automatic sound design (UI, ambience, mood bed; synthesized, license-free) | ✅ tested (measured, **not listened to**) | cue frames, spans, collapse, overrides; voice dominance ≤ 1.5 LU (mutation-checked); loop seams; determinism |
+| Freesound CC0 fetch | ✅ tested with stubbed API; **live API untested** (needs FREESOUND_API_KEY) | CC0-only filter + re-check, provenance, key never written |
 | Blender adapter | ⏸ optional, not installed | documented upgrade path |
 | DaVinci Resolve API | ⛔ blocked | needs Resolve Studio running |
 | Cloud generation (image/video/voice) | ⛔ not configured by design | requires explicit authorization + key |

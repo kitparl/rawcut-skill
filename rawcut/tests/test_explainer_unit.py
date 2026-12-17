@@ -235,7 +235,7 @@ def test_plan_with_explainer_builds_timeline(vo_project):
     assert [c["type"] for c in v1] == ["explainer"]
     assert v1[0]["tl_out"] == tl["format"]["duration_frames"] == 300 + 30
     assert v1[0]["props"]["scenes"][0]["elements"][0]["inF"] == 65
-    assert [a["role"] for a in tl["tracks"]["audio"]] == ["voiceover"]
+    assert [a["role"] for a in tl["tracks"]["audio"]].count("voiceover") == 1   # + automatic sfx/bed tracks
     assert tl["captions"]["burn_in"] is False and tl["captions"]["cues"]
     assert not tl["validation"]["errors"]
 
@@ -286,7 +286,8 @@ def test_bad_component_props_rejected(el):
 
 
 # ------------------------------------------------------------------ Task 7: diagrams, data, nested anchors
-ALL_TYPES = TASK6_TYPES + ["icon", "diagram", "map", "counter", "bar_chart", "line_chart", "end_card"]
+ALL_TYPES = TASK6_TYPES + ["icon", "diagram", "map", "counter", "bar_chart", "line_chart", "end_card",
+                          "weather", "mover", "crowd", "place"]
 ICONS = ["router", "laptop", "phone", "server", "database", "cloud", "user", "lock", "globe", "firewall", "cache",
          "queue", "api", "mail", "bell", "cart"]
 
@@ -296,7 +297,7 @@ def test_template_covers_every_component_type():
     from rawcut.config import skill_path
     from rawcut.jsonio import read_json
     enum = read_json(skill_path("schemas", "explainer.schema.json"))["$defs"]["element"]["properties"]["type"]["enum"]
-    assert sorted(enum) == sorted(ALL_TYPES)
+    assert sorted(set(enum) - {"custom"}) == sorted(ALL_TYPES)   # custom = per-project file, no template example
     els = _template_elements()
     assert not [t for t in ALL_TYPES if t not in els]
     for t in ALL_TYPES:
@@ -649,3 +650,229 @@ def test_sync_verdict_needs_enough_words():
 def test_norm_keeps_devanagari_marks():
     from rawcut.explainer.words import norm
     assert norm("उम्म,") == "उम्म" and norm("नहीं!") == "नहीं"
+
+
+# ------------------------------------------------------------------ scene kit + sound: cues
+def _el(eid, etype, inF, outF, props=None, **kw):
+    return dict({"id": eid, "type": etype, "props": props or {}, "inF": inF, "outF": outF, "enter": "rise",
+                 "exit": "fade", "box": {"x": .1, "y": .3, "w": .8, "h": .4}}, **kw)
+
+
+def _sprops(scenes, **kw):
+    return dict({"fps": 30, "width": 1080, "height": 1920, "durationInFrames": 600, "scenes": scenes}, **kw)
+
+
+def test_ui_cue_on_entrance_frame():
+    from rawcut.explainer.sound import sound_cues
+    p = _sprops([{"id": "s", "from": 0, "to": 600, "state": "neutral", "elements": [
+        _el("t", "title_card", 40, 200), _el("c", "code_card", 90, 300), _el("n", "notification", 120, 300)]}])
+    cues = {c["id"]: c for c in sound_cues(p, {"bed": False})}
+    assert (cues["t"]["name"], cues["t"]["inF"]) == ("boom", 40)
+    assert (cues["c"]["name"], cues["c"]["inF"]) == ("whoosh", 90)
+    assert (cues["n"]["name"], cues["n"]["inF"]) == ("ding", 120)
+    assert all(c["kind"] == "ui" and c["gain_db"] == -22 for c in cues.values())
+
+
+def test_terminal_types_and_diagram_edges_zip():
+    from rawcut.explainer.sound import sound_cues
+    d = _el("d", "diagram", 100, 400, {"nodes": [{"id": "a"}, {"id": "b"}, {"id": "c"}],
+                                      "edges": [{"from": "a", "to": "b", "inF": 150}, {"from": "b", "to": "c"}]})
+    t = _el("term", "terminal", 200, 300, enter="type")
+    cues = sound_cues(_sprops([{"id": "s", "from": 0, "to": 600, "state": "neutral", "elements": [d, t]}]),
+                      {"bed": False})
+    typing = next(c for c in cues if c["name"] == "typing")
+    assert typing["inF"] == 200 and typing["outF"] == 200 + round(100 * 0.7)
+    assert sorted(c["inF"] for c in cues if c["name"] == "zip") == [126, 150]   # default: max(node appear)+6
+
+
+def test_ambience_spans_visibility():
+    from rawcut.explainer.sound import sound_cues
+    p = _sprops([{"id": "s", "from": 0, "to": 600, "state": "neutral", "elements": [
+        _el("r", "weather", 30, 330, {"kind": "rain"}), _el("tr", "mover", 60, 240, {"vehicle": "train"}),
+        _el("city", "place", 0, 600, {"kind": "city"}), _el("f", "weather", 0, 100, {"kind": "fog"})]}])
+    cues = {c["id"]: c for c in sound_cues(p, {"bed": False, "ui": False})}
+    assert (cues["r"]["name"], cues["r"]["inF"], cues["r"]["outF"], cues["r"]["kind"]) == ("rain", 30, 330, "ambience")
+    assert (cues["tr"]["name"], cues["tr"]["inF"], cues["tr"]["outF"]) == ("train", 60, 150)   # arrives after 3 s
+    assert cues["city"]["name"] == "traffic" and "f" not in cues
+    assert cues["r"]["gain_db"] == -28
+
+
+def test_bed_follows_scene_state():
+    from rawcut.explainer.sound import sound_cues
+    p = _sprops([{"id": "a", "from": 0, "to": 200, "state": "problem", "elements": []},
+                 {"id": "b", "from": 200, "to": 600, "state": "solution", "elements": []}])
+    beds = [c for c in sound_cues(p, {}) if c["kind"] == "bed"]
+    assert [(c["name"], c["inF"], c["outF"], c["gain_db"]) for c in beds] == [
+        ("bed_problem", 0, 215, -30), ("bed_solution", 200, 600, -30)]       # 0.5 s crossfade overlap
+
+
+def test_simultaneous_cues_collapse():
+    from rawcut.explainer.sound import sound_cues
+    els = [_el(f"c{k}", "code_card", 100 + k, 300) for k in range(5)]
+    cues = sound_cues(_sprops([{"id": "s", "from": 0, "to": 600, "state": "neutral", "elements": els}]),
+                      {"bed": False})
+    assert len([c for c in cues if c["name"] == "whoosh"]) == 1
+
+
+def test_overrides_disable_cues():
+    from rawcut.explainer.sound import sound_cues
+    els = [_el("t", "title_card", 40, 200, sfx="off"), _el("c", "code_card", 90, 300, sfx="pop"),
+           _el("r", "weather", 30, 330, {"kind": "rain"})]
+    p = _sprops([{"id": "s", "from": 0, "to": 600, "state": "problem", "elements": els}])
+    names = {c["id"]: c["name"] for c in sound_cues(p, {})}
+    assert "t" not in names and names["c"] == "pop"
+    assert sound_cues(p, {"ui": False, "ambience": False, "bed": False}) == []
+    loud = sound_cues(p, {"level": 3})
+    assert all(c["gain_db"] in (-19, -25, -27) for c in loud)
+
+
+def test_compile_carries_sound_settings():
+    from rawcut.explainer.compile import compile_explainer
+    s = _section(sound={"bed": False, "level": -2})
+    s["scenes"][0]["elements"][0]["sfx"] = "off"
+    p = compile_explainer(s, WORDS, fps=F30, W=1080, H=1920, brand=BRAND, voice_frames=300)
+    assert p["sound"] == {"bed": False, "level": -2} and p["scenes"][0]["elements"][0]["sfx"] == "off"
+    bad = _section()
+    bad["scenes"][0]["elements"][0]["sfx"] = "kazoo"
+    with pytest.raises(StudioError):
+        compile_explainer(bad, WORDS, fps=F30, W=1080, H=1920, brand=BRAND, voice_frames=300)
+
+
+def test_timeline_has_sound_tracks_on_frames(vo_project):
+    from rawcut import config as C
+    from rawcut import ops
+    ws, pf = vo_project
+    r = ops.build(ws, P, ws.rel(pf), C.load(ws), compute_reframe=False)
+    tl = ops.load_timeline(ws, P, r["version"])[1]
+    aud = tl["tracks"]["audio"]
+    sfx = [a for a in aud if a["role"] == "sfx"]
+    beds = [a for a in aud if a["role"] == "music"]
+    assert any(a["tl_in"] == 65 and "boom" in a["path"] for a in sfx)          # title_card "db" on 'database'
+    assert [(b["tl_in"], b["tl_out"]) for b in beds] == [(0, round(8.2 * 30) + 15), (round(8.2 * 30), 330)]
+    assert all(a["path"].startswith("03_MISC_ASSETS/SFX/_generated/") for a in sfx + beds)
+    assert all(not a["duck"] for a in sfx) and all(b["duck"] for b in beds)
+
+
+def test_sound_off_builds_without_tracks(vo_project):
+    from rawcut import config as C
+    from rawcut import ops
+    from rawcut.jsonio import read_yaml, write_yaml
+    ws, pf = vo_project
+    plan = read_yaml(pf)
+    plan["explainer"]["sound"] = {"ui": False, "ambience": False, "bed": False}
+    write_yaml(pf, plan)
+    r = ops.build(ws, P, ws.rel(pf), C.load(ws), compute_reframe=False)
+    assert [a["role"] for a in ops.load_timeline(ws, P, r["version"])[1]["tracks"]["audio"]] == ["voiceover"]
+
+
+def test_kit_icons_present():
+    from rawcut.explainer.remotion import REMOTION_DIR
+    import json
+    icons = json.loads((REMOTION_DIR / "src" / "icons" / "icons.json").read_text())
+    for n in ["train", "car", "bike", "bus", "truck", "plane", "walker", "city", "office", "shop", "home", "station",
+              "school", "factory", "hospital"]:
+        assert icons.get(n), n
+
+
+def test_weather_without_label_has_no_text_and_mover_label_readable():
+    from rawcut.explainer.qc import _primary_px
+    box = {"x": 0.06, "y": 0.2, "w": 0.81, "h": 0.5}
+    assert _primary_px({"type": "weather", "props": {"kind": "rain"}, "box": box}, 1080, 1920) is None
+    assert _primary_px({"type": "mover", "props": {"vehicle": "car", "label": "Aman"}, "box": box}, 1080, 1920) >= 28
+
+
+def test_custom_component_missing_rejected():
+    from rawcut.explainer.compile import compile_explainer
+    s = _section()
+    s["scenes"][0]["elements"][0] = {"id": "x", "type": "custom", "props": {"component": "NoSuchThing"}}
+    with pytest.raises(StudioError) as e:
+        compile_explainer(s, WORDS, fps=F30, W=1080, H=1920, brand=BRAND, voice_frames=300, project="Expl")
+    assert "custom/Expl/NoSuchThing.tsx" in e.value.message
+
+
+def test_custom_component_key_compiled(tmp_path, monkeypatch):
+    from rawcut.explainer import compile as CM
+    from rawcut.explainer.compile import compile_explainer
+    root = tmp_path / "custom"
+    (root / "Expl").mkdir(parents=True)
+    (root / "Expl" / "Ferry.tsx").write_text("export default () => null;\n")
+    monkeypatch.setattr(CM, "CUSTOM_DIR", root)
+    s = _section()
+    s["scenes"][0]["elements"][0] = {"id": "x", "type": "custom", "props": {"component": "Ferry", "color": "red"}}
+    p = compile_explainer(s, WORDS, fps=F30, W=1080, H=1920, brand=BRAND, voice_frames=300, project="Expl")
+    el = p["scenes"][0]["elements"][0]
+    assert el["props"]["component_key"] == "custom:Expl/Ferry" and el["props"]["color"] == "red"
+
+
+# ------------------------------------------------------------------ scene-kit/sound final-review fix pass
+def test_custom_component_exact_name_required(tmp_path, monkeypatch):
+    """macOS is case-insensitive: ferry.tsx must not satisfy component: Ferry (it would register a different key)."""
+    from rawcut.explainer import compile as CM
+    from rawcut.explainer.compile import compile_explainer
+    (tmp_path / "custom" / "Expl").mkdir(parents=True)
+    (tmp_path / "custom" / "Expl" / "ferry.tsx").write_text("export default () => null;\n")
+    monkeypatch.setattr(CM, "CUSTOM_DIR", tmp_path / "custom")
+    s = _section()
+    s["scenes"][0]["elements"][0] = {"id": "x", "type": "custom", "props": {"component": "Ferry"}}
+    with pytest.raises(StudioError) as e:
+        compile_explainer(s, WORDS, fps=F30, W=1080, H=1920, brand=BRAND, voice_frames=300, project="Expl")
+    assert "Ferry.tsx" in e.value.message
+
+
+def test_custom_index_imports_only_needed_and_quotes_safely(tmp_path, monkeypatch):
+    from rawcut.explainer import remotion as RM
+    root = tmp_path / "src" / "custom"
+    for proj, name, body in (("Rahul's Reel", "Boat", "export default () => null;\n"),
+                             ("Other", "Broken", "export default ( => ;\n")):
+        (root / proj).mkdir(parents=True)
+        (root / proj / f"{name}.tsx").write_text(body)
+    monkeypatch.setattr(RM, "REMOTION_DIR", tmp_path)
+    keys = RM.write_custom_index({"custom:Rahul's Reel/Boat"})
+    idx = (root / "index.ts").read_text()
+    assert keys == ["custom:Rahul's Reel/Boat"] and "Broken" not in idx
+    assert "\"./Rahul's Reel/Boat\"" in idx and "\"custom:Rahul's Reel/Boat\"" in idx
+
+
+def test_sound_settings_kept_out_of_picture_props(vo_project):
+    from rawcut import config as C
+    from rawcut import ops
+    from rawcut.jsonio import read_yaml, write_yaml
+    ws, pf = vo_project
+    a = ops.build(ws, P, ws.rel(pf), C.load(ws), compute_reframe=False)["version"]
+    plan = read_yaml(pf)
+    plan["explainer"]["sound"] = {"level": -2}
+    plan["explainer"]["scenes"][0]["elements"][0]["sfx"] = "off"
+    write_yaml(pf, plan)
+    b = ops.build(ws, P, ws.rel(pf), C.load(ws), compute_reframe=False)["version"]
+    pa = ops.load_timeline(ws, P, a)[1]["tracks"]["video"][0]["props"]
+    pb = ops.load_timeline(ws, P, b)[1]["tracks"]["video"][0]["props"]
+    assert pa == pb                      # picture identical -> cached video segment reused
+
+
+def test_bed_crossfades_and_same_state_scenes_merge():
+    from rawcut.explainer.sound import sound_cues
+    p = _sprops([{"id": "a", "from": 0, "to": 100, "state": "neutral", "elements": []},
+                 {"id": "b", "from": 100, "to": 200, "state": "neutral", "elements": []},
+                 {"id": "c", "from": 200, "to": 600, "state": "solution", "elements": []}])
+    beds = [(c["name"], c["inF"], c["outF"]) for c in sound_cues(p, {}) if c["kind"] == "bed"]
+    assert beds == [("bed_neutral", 0, 215), ("bed_solution", 200, 600)]   # overlap 0.5 s = crossfade
+
+
+def test_continuous_ambience_across_scenes_is_one_cue():
+    from rawcut.explainer.sound import sound_cues
+    p = _sprops([{"id": "a", "from": 0, "to": 200, "state": "neutral",
+                  "elements": [_el("r1", "weather", 0, 200, {"kind": "rain"})]},
+                 {"id": "b", "from": 200, "to": 600, "state": "neutral",
+                  "elements": [_el("r2", "weather", 200, 600, {"kind": "rain"})]}])
+    rain = [(c["inF"], c["outF"]) for c in sound_cues(p, {"bed": False}) if c["name"] == "rain"]
+    assert rain == [(0, 600)]
+
+
+def test_mover_sound_stops_when_vehicle_stops():
+    from rawcut.explainer.sound import sound_cues
+    p = _sprops([{"id": "s", "from": 0, "to": 600, "state": "neutral", "elements": [
+        _el("t", "mover", 60, 400, {"vehicle": "train", "speed": 1}),
+        _el("t2", "mover", 60, 400, {"vehicle": "car", "speed": 2}),
+        _el("t3", "mover", 60, 400, {"vehicle": "plane", "loop": True})]}])
+    c = {x["id"]: (x["inF"], x["outF"]) for x in sound_cues(p, {"bed": False})}
+    assert c["t"] == (60, 150) and c["t2"] == (60, 105) and c["t3"] == (60, 400)

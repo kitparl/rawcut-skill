@@ -9,3 +9,4 @@ Video_Editing_Workspace/.studio/**
 # rendered sample media (regenerate with the examples)
 samples/*.mp4
 samples/**/*.mov
+samples/*.wav

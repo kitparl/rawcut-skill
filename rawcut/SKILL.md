@@ -48,6 +48,7 @@ Simple asks get a compact path (e.g. "add Hindi captions to v3" = revise → bui
 | Captions, Hindi/Hinglish, translation | `modules/multilingual-captions.md` |
 | Music, VO, SFX, ducking, loudness | `workflows/audio.md`, `modules/sound-design.md` |
 | Noisy voiceover, long pauses, umm/uh, retakes in a recording | `$R voice -p P` (see `workflows/explainer.md` step 2b) |
+| World visuals (rain, train, crowd, city) + automatic sound design / custom animation | `workflows/explainer.md#scene-kit-world-visuals` |
 | Look/grade, HDR, mixed cameras | `workflows/color.md` |
 | Reframe 16:9↔9:16, PiP, split screen, stabilize | `modules/vfx-and-compositing.md` |
 | Platform specs, exports, NLE handoff | `modules/platform-delivery.md` |

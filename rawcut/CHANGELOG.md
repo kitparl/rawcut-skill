@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.5.0 — 2026-12-17 — type packs (trendy fonts + animated captions)
+- Explainer `type_pack`: `bold-viral` (Montserrat, pop captions, yellow keyword box), `clean-creator` (Poppins,
+  pill captions; default), `editorial` (Instrument Serif + Inter, fade-up), `hype` (Anton, one-word slam).
+  Chosen from the plan, then `series.type_pack`, then guessed from the script's words.
+- Title cards enter per pack (slam-stagger, slide-blur, fade-track, slam-flash).
+- Caption keyword highlight: auto (numbers/₹/%, title words) or `captions.emphasis`.
+- New bundled OFL fonts: Montserrat, Poppins, Baloo 2. QC X05 checks the active pack's fonts.
+
+## 0.4.0 — 2026-12-17 — scene kit + automatic sound design
+- Scene kit: `weather`, `mover`, `crowd`, `place` components (both themes; seeded particles; world layers behind).
+- Automatic, license-free sound: UI sounds on entrances, ambience for world elements' visible spans, per-scene
+  mood bed; all synthesized by rawcut (`rawcut.sound.synth`, deterministic, cached in SFX/_generated).
+  Voice stays dominant (tested). Overrides: `sound: {ui, ambience, bed, level}`, per-element `sfx`.
+- Custom components: `remotion/src/custom/<Project>/<Name>.tsx` → `type: custom` (auto-registered).
+- `rawcut sound list|fetch` — fetch is Freesound CC0-only with provenance; key from env only.
+
 ## 0.3.0 — 2026-12-17 — voice cleanup (AI denoise + auto-cut)
 - `rawcut voice`: derived "clean voice" WAV + remapped transcript and caption corrections; original untouched.
 - Auto: pauses > 0.6 s → 0.25 s, pure fillers (umm/uh/hmm/aa, Devanagari forms); never matlab/like/basically.

@@ -6,6 +6,22 @@ Looks: `mono-dot` (black, dot-matrix icons, blue accent) and `neon-hud` (dark gr
 green solution states). Series name, handle and accent live in `03_MISC_ASSETS/brand.yaml`
 (copy `templates/brand/brand.yaml`; placeholders until the user decides).
 
+## Type packs (fonts + text motion) — pick one per video
+Colour comes from the theme; **typography and text animation come from the type pack**. Set `type_pack:` in the
+plan from the topic and tone (the engine guesses from the script if you don't; `series.type_pack` in brand.yaml
+sets a series default):
+
+| `type_pack` | Look | Captions | Use for |
+|---|---|---|---|
+| `bold-viral` | Montserrat Black, CAPS | 1–3 words pop in, keyword in a yellow box | motivation, money, facts, hooks |
+| `clean-creator` (default) | Poppins SemiBold | full line, spoken word on an accent pill | tutorials, tech, how-to |
+| `editorial` | Instrument Serif italic titles + Inter | words fade up, keyword in serif italic | storytelling, history, aesthetic |
+| `hype` | Anton condensed, CAPS | one word at a time, slam + jitter, keyword red | news, shocking facts, exposés |
+
+Keywords: numbers/₹/% and words from `title_card`s are highlighted automatically (≤ 1 per caption). For the hook,
+name 1–3 words yourself: `captions: {style: karaoke, emphasis: ["90%", "galti"]}` (replaces the automatic pick).
+Every pack has a Devanagari face (Poppins / Noto Serif Devanagari / Baloo 2); QC X05 checks the pack's fonts.
+
 ## Steps
 1. **Voice.** The user records the VO (Hinglish is fine). Put it in `01_RAW_CLIPS/<P>/`. No VO yet → a draft may
    use `$R tts` (macOS `say`, synthetic, **disclosed**), then re-time when the real VO arrives.
@@ -40,3 +56,32 @@ green solution states). Series name, handle and accent live in `03_MISC_ASSETS/b
 
 Rendering cost (M1 Pro, measured): ~35–70 s of Remotion time per 60 s of 1080×1920 video, plus mix and encode.
 The whole picture is one cached segment: any change re-renders the full explainer.
+
+## Scene kit (world visuals)
+- `weather {kind: rain|snow|fog|sun|wind, intensity}` — full-box layer, drawn behind other elements.
+- `mover {vehicle: car|train|bike|bus|truck|plane|walker, path: [[x,y],…] (0..1 in its box), speed, loop, trail, label}`.
+- `crowd {count, arrangement: queue|cluster|grid, highlight, label}` · `place {kind: city|office|shop|home|station|
+  school|factory|hospital, label}` (city = animated skyline; others = one landmark).
+Pick them from the script: if the voice says "baarish mein…", add rain; "metro station pe…", place station + train.
+
+## Sound design (automatic, license-free)
+Every build adds sounds timed to the picture — no extra plan lines:
+- **UI**: title_card → boom, cards (code/chat/form/list/social/browser/phone/map/charts) → whoosh,
+  notification → ding, terminal (`enter: type`) → typing, diagram edges → zip, counter → tick, end_card / icon /
+  crowd → pop. Same sound landing within 6 frames plays once.
+- **Ambience** for exactly the visible span: rain, wind (snow = soft wind), train, engine (car/bus/truck/bike),
+  jet (plane), traffic (city/station).
+- **Mood bed** per scene: `bed_problem` (tense) / `bed_solution` (bright) / `bed_neutral`, very quiet, ducked.
+- Levels vs the voice: UI −22 dB, ambience −28, bed −30; the voice stays on top (tested ≤ 1.5 LU change).
+- Chat control: "sounds band karo" → `sound: {ui: false, ambience: false, bed: false}`; "music mat daalo" →
+  `bed: false`; "thoda kam" → `level: -2`; one element → `sfx: off` or `sfx: <name>` (`rawcut sound list`).
+- All sounds are synthesized by rawcut (original, no license). A specific real sound (train horn, temple bell):
+  `rawcut sound fetch "train horn"` — Freesound **CC0 only**, needs `FREESOUND_API_KEY`; place the saved file with
+  a plan `audio.sfx` line (`at:` seconds). Claude cannot listen: tell the user to audition the mix.
+
+## Custom components (when the kit has no fit)
+Write `remotion/src/custom/<Project>/<Name>.tsx` with a **default export** following the element contract
+(`components/contract.ts`): draw only inside `box`, animate only from `frame`/`tIn`/`tOut`, use `seeded()` for
+randomness, use `theme` colors and `stack(theme, …)` fonts. Use it as `type: custom, props: {component: <Name>, …}`.
+Before building with it: render stills (`render_still(..., composition="Gallery")`) at entering / mid / at-rest
+frames in the chosen theme, **look at them**, and fix until it matches the reel's style; then build → review (QC).

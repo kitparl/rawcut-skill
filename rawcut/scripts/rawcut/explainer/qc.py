@@ -16,12 +16,16 @@ FONT_TOKENS: dict[str, float | str] = {
     "title_card": "fit", "text": 46, "code_card": 34, "phone": 32, "browser": 30, "chat": 32, "notification": 32,
     "form": 30, "list": 32, "social_card": 36, "terminal": 30, "icon": 28, "diagram": 28, "map": 28,
     "counter": "fit", "bar_chart": 26, "line_chart": 32, "end_card": 60,
+    "weather": 28, "mover": 28, "crowd": 28, "place": 28,
 }
 TEXT_SIZE_M = {"s": 34, "m": 46, "l": 62}
+# Faces a render uses besides the type pack's own (typepacks.PACKS): the theme's mono face + Mukta (last fallback).
+# The pack REPLACES the theme's display/body faces, so those must not count towards glyph coverage.
+MUKTA = "Mukta/Mukta-Bold.ttf"
+MONO_TYPES = frozenset({"code_card", "terminal"})   # elements whose text renders in the mono face
 FONT_FILES = {
-    "mono-dot": ["Inter/Inter[opsz,wght].ttf", "JetBrainsMono/JetBrainsMono[wght].ttf", "Mukta/Mukta-Bold.ttf"],
-    "neon-hud": ["SpaceGrotesk/SpaceGrotesk[wght].ttf", "Inter/Inter[opsz,wght].ttf",
-                 "JetBrainsMono/JetBrainsMono[wght].ttf", "Mukta/Mukta-Bold.ttf"],
+    "mono-dot": ["JetBrainsMono/JetBrainsMono[wght].ttf", "Mukta/Mukta-Bold.ttf"],
+    "neon-hud": ["JetBrainsMono/JetBrainsMono[wght].ttf", "Mukta/Mukta-Bold.ttf"],
 }
 _WORD = re.compile(r"\S+")
 
@@ -40,7 +44,7 @@ def _strings(o) -> list[str]:
 def _primary_px(el: dict, W: int, H: int) -> float | None:
     """Size of the component's main readable text in px; None when it shows no text."""
     unit = W / 1000
-    if el["type"] == "icon" and not (el.get("props") or {}).get("label"):
+    if el["type"] in ("icon", "weather", "mover", "crowd", "place") and not (el.get("props") or {}).get("label"):
         return None
     t = FONT_TOKENS.get(el["type"], 30)
     b = el["box"]
@@ -72,10 +76,15 @@ def _intersects(a: dict, b: dict) -> bool:
     return a["x"] < b["x"] + b["w"] and b["x"] < a["x"] + a["w"] and a["y"] < b["y"] + b["h"] and b["y"] < a["y"] + a["h"]
 
 
-def _cmap(theme: str) -> frozenset:
+def _cmap(theme: str, pack: str | None = None, role: str = "text") -> frozenset:
+    """Code points the render can draw. role "text": the pack's faces + Mukta (the pack replaces the theme's
+    display/body faces); role "mono": the theme's mono face + Mukta (code cards, terminals)."""
     from ..motion.fonts import cmap_for
+    from .typepacks import DEFAULT_PACK, PACKS
+    files = (FONT_FILES.get(theme, FONT_FILES["neon-hud"]) if role == "mono"
+             else [*PACKS[pack if pack in PACKS else DEFAULT_PACK]["fonts"], MUKTA])
     cps: set[int] = set()
-    for f in FONT_FILES.get(theme, FONT_FILES["neon-hud"]):
+    for f in files:
         cps |= set(cmap_for(str(skill_path("assets", "fonts", *f.split("/")))))
     return frozenset(cps)
 
@@ -109,14 +118,16 @@ def explainer_checks(props: dict, cfg: dict) -> list[dict]:
             holds.append({"id": e["id"], "words": n, "on_screen_s": round(have, 2), "needs_s": round(need, 2)})
     overlap = [{"id": e["id"], "box": e["box"]} for e in els if band and _intersects(e["box"], band)]
 
-    cmap = _cmap(props.get("theme", "neon-hud"))
-    texts = [s for e in els for s in _strings(e.get("props"))]
-    texts += [s["title"] for s in props["scenes"] if s.get("title")]
-    texts += [w["text"] for c in props.get("captions", []) for w in c["words"]]
+    theme, pack = props.get("theme", "neon-hud"), props.get("typePack")
+    cmaps = {"text": _cmap(theme, pack), "mono": _cmap(theme, pack, "mono")}
+    texts = [("mono" if e["type"] in MONO_TYPES else "text", s) for e in els for s in _strings(e.get("props"))]
+    texts += [("text", s["title"]) for s in props["scenes"] if s.get("title")]
+    texts += [("text", w["text"]) for c in props.get("captions", []) for w in c["words"]]
     ser = props.get("series") or {}
-    texts += [str(ser.get("name", "")), str(ser.get("handle", ""))]
+    texts += [("mono", str(ser.get("name", ""))), ("mono", str(ser.get("handle", "")))]   # SeriesFrame is mono
     missing, emoji = set(), set()
-    for t in texts:
+    for role, t in texts:
+        cmap = cmaps[role]
         for ch in t:
             if ch.isspace() or ord(ch) in cmap or unicodedata.category(ch) in ("Mn", "Me", "Cf"):
                 continue
@@ -126,7 +137,7 @@ def explainer_checks(props: dict, cfg: dict) -> list[dict]:
         _check("X02", "primary text readable on phone", small, "minor", f">= {min_px:.0f}px"),
         _check("X03", "text hold times", holds, "minor", f">= max(1.0, words/{wps:g} + 0.5) s"),
         _check("X04", "no element under the caption band", overlap, "major", band),
-        _check("X05", "no missing glyphs (bundled fonts)", sorted(missing), "critical", "theme fonts + Mukta"),
+        _check("X05", "no missing glyphs (bundled fonts)", sorted(missing), "critical", "pack fonts (mono face for code) + Mukta"),
     ]
     if emoji:
         checks.append(_check("X05e", "emoji use the system emoji font (not bundled)", sorted(emoji), "minor"))

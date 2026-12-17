@@ -37,4 +37,14 @@ register('counter', Counter);
 register('bar_chart', BarChart);
 register('line_chart', LineChart);
 register('end_card', EndCard);
+import {Weather} from './Weather';
+import {Mover} from './Mover';
+import {Crowd} from './Crowd';
+import {Place} from './Place';
+
+register('weather', Weather);
+register('mover', Mover);
+register('crowd', Crowd);
+register('place', Place);
+import '../custom/index';
 assertRegistry();

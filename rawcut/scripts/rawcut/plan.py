@@ -150,7 +150,10 @@ class Compiler:
         self.anchors = {c["id"]: (T.frames_to_sec(c["tl_in"], fps), T.frames_to_sec(c["tl_out"], fps)) for c in video}
         overlays = self._compile_overlays(plan.get("overlays") or [], total, audio)
         graphics = self._compile_graphics(plan.get("graphics") or [], total)
-        audio += self._compile_audio(plan.get("audio") or {}, total)
+        plan_audio = dict(plan.get("audio") or {})
+        for role, extra in (getattr(self, "_explainer_audio", None) or {}).items():
+            plan_audio[role] = list(plan_audio.get(role) or []) + extra
+        audio += self._compile_audio(plan_audio, total)
         tl = {
             "schema": T.SCHEMA, "project": self.project, "version": version, "parent_version": parent_version,
             "created": now_iso(), "title": plan.get("title"), "intent": plan.get("intent"),
@@ -524,12 +527,43 @@ class Compiler:
             self.warnings.append(f"caption correction not applied (word not found near {u['at']}s): "
                                  f"{u['old_norm']!r} -> {u['new']!r}; re-check with `rawcut words`")
         props = compile_explainer(ex, words, fps=self.fps, W=W, H=H, brand=load_brand(self.ws),
-                                  voice_frames=voice_frames)
+                                  voice_frames=voice_frames, project=self.project)
         self.provenance.append(f"explainer: {len(props['scenes'])} scenes timed to {len(words)} spoken words of "
                                f"{va['path']}")
         clip = {"id": "explainer", "type": "explainer", "tl_in": 0, "tl_out": props["durationInFrames"],
                 "props": props, "note": ex.get("note")}
+        self._explainer_audio = self._explainer_sound(props)
         return [clip], []
+
+    def _explainer_sound(self, props: dict) -> dict:
+        """Automatic sound design -> ordinary audio items (synthesized, license-free files in SFX/_generated)."""
+        import zlib
+        from .explainer.sound import sound_cues
+        from .ingest import ingest
+        from .sound.synth import ensure_sound
+        cues = sound_cues(props, props.get("sound"))
+        # sound never changes pixels: keep it out of the Remotion props so a sound tweak reuses the cached picture
+        props.pop("sound", None)
+        for sc in props["scenes"]:
+            for el in sc["elements"]:
+                el.pop("sfx", None)
+        if not cues:
+            return {}
+        fps = float(self.fps)
+        items: dict = {"sfx": [], "music": []}
+        for c in cues:
+            dur = round((c["outF"] - c["inF"]) / fps, 3)
+            seed = 0 if c["kind"] == "ui" else zlib.crc32(c["id"].encode()) % 1000
+            path = ensure_sound(self.ws, c["name"], dur, seed)
+            bed = c["kind"] == "bed"
+            fade = {"ui": (0.003, 0.05), "ambience": (0.3, 0.4), "bed": (0.5, 0.5)}[c["kind"]]
+            items["music" if bed else "sfx"].append(
+                {"asset": self.ws.rel(path), "at": round(c["inF"] / fps, 4), "duration": dur, "gain_db": c["gain_db"],
+                 "fade_in": fade[0], "fade_out": fade[1], "duck": bed, "id": f"snd_{c['id']}".replace(":", "_"),
+                 "note": f"auto {c['kind']} sound '{c['name']}' (synthesized, license-free)"})
+        self.inv = ingest(self.ws, self.project)
+        self.provenance.append(f"auto sound: {len(cues)} cues (ui/ambience/bed), synthesized by rawcut")
+        return items
 
     def _explainer_captions(self, props: dict) -> dict:
         """SRT/VTT sidecar cues from the same Roman words the picture shows (karaoke is drawn by Remotion)."""

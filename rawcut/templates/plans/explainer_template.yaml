@@ -7,10 +7,11 @@ output: {profile: vertical, fps: 30, platform: instagram_reels}
 explainer:
   series: default            # brand.yaml series key (theme comes from the series)
   # theme: mono-dot          # optional override: mono-dot | neon-hud
+  # type_pack: clean-creator  # bold-viral | clean-creator | editorial | hype (default: guessed from content)
   episode: 1
   voice: 01_RAW_CLIPS/MY_PROJECT/vo.wav
   tail: 1.0
-  captions: {style: karaoke}
+  captions: {style: karaoke}   # add emphasis: ["90%", "cache"] to choose highlighted words
   scenes:
     - id: hook
       title: "1 iPhone, 2 orders"
@@ -178,6 +179,29 @@ explainer:
           type: end_card
           props: {line: "Kal ka topic: caching", cta: "Follow"}
           slot: center
+    - id: world
+      on: "word:baarish"
+      title: "Network on a rainy day"
+      note: "scene kit: weather + place + movers + crowd; sounds are added automatically (rain, traffic, train)"
+      elements:
+        - id: rain
+          type: weather
+          props: {kind: rain, intensity: 0.6}
+          slot: full
+        - id: skyline
+          type: place
+          props: {kind: city, label: "Bengaluru"}
+          slot: bottom
+        - id: metro
+          type: mover
+          props: {vehicle: train, path: [[0.0, 0.8], [1.0, 0.8]], speed: 1, trail: true, label: "metro"}
+          slot: center
+          in: "word:metro"
+        - id: queue
+          type: crowd
+          props: {count: 8, arrangement: queue, highlight: 0, label: "1 ticket left"}
+          slot: top
+          sfx: "off"
 audio:
   voiceover:
     - asset: 01_RAW_CLIPS/MY_PROJECT/vo.wav

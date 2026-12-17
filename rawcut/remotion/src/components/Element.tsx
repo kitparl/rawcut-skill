@@ -20,7 +20,7 @@ export const Element: React.FC<{el: ElementProps; theme: Theme}> = ({el, theme})
   if (el.exit === 'fade' || el.exit === 'sink' || el.exit === 'pop') opacity *= 1 - tOut;
   if (el.exit === 'sink') dy += tOut * 40 * unit;
   if (el.exit === 'pop') scale *= 1 - 0.1 * tOut;
-  const C = componentFor(el.type);
+  const C = componentFor(el.type === 'custom' ? String(el.props.component_key ?? '') : el.type);
   return (
     <div style={{position: 'absolute', left: box.x, top: box.y, width: box.w, height: box.h, opacity,
       transform: `translateY(${dy}px) scale(${scale})`}}>

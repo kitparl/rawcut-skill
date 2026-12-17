@@ -19,6 +19,10 @@
         "neon-hud"
       ]
     },
+    "type_pack": {
+      "enum": ["bold-viral", "clean-creator", "editorial", "hype"],
+      "description": "typography pack (fonts + caption/title animation); default: series.type_pack, else chosen from content"
+    },
     "episode": {
       "type": [
         "integer",
@@ -52,6 +56,11 @@
           "enum": [
             "bottom"
           ]
+        },
+        "emphasis": {
+          "type": "array",
+          "items": {"type": "string", "minLength": 1},
+          "description": "spoken words to highlight in captions (replaces the automatic keyword pick)"
         }
       }
     },
@@ -64,6 +73,26 @@
     },
     "note": {
       "type": "string"
+    },
+    "sound": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "ui": {
+          "type": "boolean"
+        },
+        "ambience": {
+          "type": "boolean"
+        },
+        "bed": {
+          "type": "boolean"
+        },
+        "level": {
+          "type": "number",
+          "minimum": -3,
+          "maximum": 3
+        }
+      }
     }
   },
   "$defs": {
@@ -171,7 +200,12 @@
             "counter",
             "bar_chart",
             "line_chart",
-            "end_card"
+            "end_card",
+            "weather",
+            "mover",
+            "crowd",
+            "place",
+            "custom"
           ]
         },
         "props": {
@@ -232,6 +266,28 @@
         },
         "note": {
           "type": "string"
+        },
+        "sfx": {
+          "enum": [
+            "off",
+            "boom",
+            "whoosh",
+            "ding",
+            "typing",
+            "zip",
+            "tick",
+            "pop",
+            "rain",
+            "wind",
+            "train",
+            "engine",
+            "jet",
+            "traffic",
+            "bed_neutral",
+            "bed_problem",
+            "bed_solution"
+          ],
+          "description": "override the automatic sound: off or a sound name"
         }
       },
       "allOf": [
@@ -1129,6 +1185,217 @@
                   },
                   "handle": {
                     "type": "string"
+                  }
+                }
+              }
+            },
+            "required": [
+              "props"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "weather"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "props": {
+                "type": "object",
+                "required": [
+                  "kind"
+                ],
+                "properties": {
+                  "kind": {
+                    "enum": [
+                      "rain",
+                      "snow",
+                      "fog",
+                      "sun",
+                      "wind"
+                    ]
+                  },
+                  "intensity": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  }
+                }
+              }
+            },
+            "required": [
+              "props"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "mover"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "props": {
+                "type": "object",
+                "required": [
+                  "vehicle"
+                ],
+                "properties": {
+                  "vehicle": {
+                    "enum": [
+                      "car",
+                      "train",
+                      "bike",
+                      "bus",
+                      "truck",
+                      "plane",
+                      "walker"
+                    ]
+                  },
+                  "path": {
+                    "type": "array",
+                    "minItems": 2,
+                    "items": {
+                      "type": "array",
+                      "minItems": 2,
+                      "maxItems": 2,
+                      "items": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1
+                      }
+                    }
+                  },
+                  "speed": {
+                    "type": "number",
+                    "minimum": 0.2,
+                    "maximum": 3
+                  },
+                  "loop": {
+                    "type": "boolean"
+                  },
+                  "trail": {
+                    "type": "boolean"
+                  },
+                  "label": {
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            "required": [
+              "props"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "crowd"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "props": {
+                "type": "object",
+                "required": [
+                  "count"
+                ],
+                "properties": {
+                  "count": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 40
+                  },
+                  "arrangement": {
+                    "enum": [
+                      "queue",
+                      "cluster",
+                      "grid"
+                    ]
+                  },
+                  "highlight": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "label": {
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            "required": [
+              "props"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "place"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "props": {
+                "type": "object",
+                "required": [
+                  "kind"
+                ],
+                "properties": {
+                  "kind": {
+                    "enum": [
+                      "city",
+                      "office",
+                      "shop",
+                      "home",
+                      "station",
+                      "school",
+                      "factory",
+                      "hospital"
+                    ]
+                  },
+                  "label": {
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            "required": [
+              "props"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "custom"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "props": {
+                "type": "object",
+                "required": [
+                  "component"
+                ],
+                "properties": {
+                  "component": {
+                    "type": "string",
+                    "pattern": "^[A-Z][A-Za-z0-9]*$"
                   }
                 }
               }

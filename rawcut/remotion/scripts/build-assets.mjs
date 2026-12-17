@@ -11,6 +11,10 @@ const ICON_MAP = {
   router: 'router', laptop: 'laptop', phone: 'smartphone', server: 'server', database: 'database', cloud: 'cloud',
   user: 'user', lock: 'lock', globe: 'globe', firewall: 'brick-wall', cache: 'layers', queue: 'list-ordered',
   api: 'webhook', mail: 'mail', bell: 'bell', cart: 'shopping-cart', cpu: 'cpu', disk: 'hard-drive', plug: 'plug',
+  // scene kit: vehicles and places
+  train: 'train-front', car: 'car', bike: 'bike', bus: 'bus', truck: 'truck', plane: 'plane', walker: 'footprints',
+  city: 'building-2', office: 'building', shop: 'store', home: 'house', station: 'train-front', school: 'school',
+  factory: 'factory', hospital: 'hospital',
 };
 const icons = {};
 for (const [name, file] of Object.entries(ICON_MAP)) {

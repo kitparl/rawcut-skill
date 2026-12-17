@@ -1,3 +1,5 @@
+import {getPack, type TypePack} from '../typepacks';
+
 export type Theme = {
   name: 'mono-dot' | 'neon-hud';
   bg: string;
@@ -10,7 +12,8 @@ export type Theme = {
   panelBorder: string;
   glow: number; // 0..1 neon glow strength
   radius: number; // px at 1080 width
-  fonts: {display: string; body: string; mono: string; devanagari: string};
+  fonts: {display: string; body: string; caption: string; mono: string; devanagari: string};
+  pack: TypePack;
   displayWeight: number;
   dotIcons: boolean;
 };
@@ -29,7 +32,8 @@ export const monoDot: Theme = {
   panelBorder: 'rgba(255,255,255,0.10)',
   glow: 0,
   radius: 20,
-  fonts: {display: 'Inter', body: 'Inter', mono: 'JetBrains Mono', devanagari: DEVA},
+  fonts: {display: 'Inter', body: 'Inter', caption: 'Inter', mono: 'JetBrains Mono', devanagari: DEVA},
+  pack: getPack(),
   displayWeight: 600,
   dotIcons: true,
 };
@@ -46,19 +50,25 @@ export const neonHud: Theme = {
   panelBorder: 'rgba(57,255,136,0.32)',
   glow: 0.6,
   radius: 16,
-  fonts: {display: 'Space Grotesk', body: 'Inter', mono: 'JetBrains Mono', devanagari: DEVA},
+  fonts: {display: 'Space Grotesk', body: 'Inter', caption: 'Inter', mono: 'JetBrains Mono', devanagari: DEVA},
+  pack: getPack(),
   displayWeight: 700,
   dotIcons: true,
 };
 
-export const getTheme = (name: string, accent?: string | null): Theme => {
-  const t = name === 'mono-dot' ? monoDot : neonHud;
-  return accent ? {...t, accent, solution: t.name === 'neon-hud' ? accent : t.solution} : t;
+/** Colour theme + type pack: the pack supplies display/body/caption/Devanagari faces, the theme keeps its mono face. */
+export const getTheme = (name: string, accent?: string | null, packName?: string | null): Theme => {
+  const base = name === 'mono-dot' ? monoDot : neonHud;
+  const t = accent ? {...base, accent, solution: base.name === 'neon-hud' ? accent : base.solution} : base;
+  const pack = getPack(packName);
+  return {...t, pack, displayWeight: pack.displayWeight,
+    fonts: {display: pack.fonts.display, body: pack.fonts.body, caption: pack.fonts.caption, mono: t.fonts.mono,
+      devanagari: pack.fonts.devanagari}};
 };
 
-/** CSS font stack: theme font first, Mukta for Devanagari, then a generic family. */
+/** CSS font stack: theme/pack font first, the pack's Devanagari face, Mukta, then a generic family. */
 export const stack = (t: Theme, kind: keyof Theme['fonts']): string =>
-  `'${t.fonts[kind]}', '${t.fonts.devanagari}', ${kind === 'mono' ? 'monospace' : 'sans-serif'}`;
+  `'${t.fonts[kind]}', '${t.fonts.devanagari}', '${DEVA}', ${kind === 'mono' ? 'monospace' : 'sans-serif'}`;
 
 export const stateColor = (t: Theme, s: string): string =>
   s === 'problem' ? t.problem : s === 'solution' ? t.solution : t.accent;

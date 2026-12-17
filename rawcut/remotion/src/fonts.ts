@@ -10,6 +10,19 @@ const FACES: [string, string, string][] = [
   ['Mukta', 'Mukta/Mukta-SemiBold.ttf', '600'],
   ['Mukta', 'Mukta/Mukta-Bold.ttf', '700'],
   ['Mukta', 'Mukta/Mukta-ExtraBold.ttf', '800'],
+  // type packs (typepacks.ts)
+  ['Montserrat', 'Montserrat/Montserrat[wght].ttf', '100 900'],
+  ['Poppins', 'Poppins/Poppins-SemiBold.ttf', '600'],
+  ['Poppins', 'Poppins/Poppins-Bold.ttf', '700'],
+  ['Poppins', 'Poppins/Poppins-Black.ttf', '900'],
+  ['Baloo 2', 'Baloo2/Baloo2[wght].ttf', '400 800'],
+  ['Anton', 'Anton/Anton-Regular.ttf', '400'],
+  ['Instrument Serif', 'InstrumentSerif/InstrumentSerif-Regular.ttf', '400'],
+  ['Noto Serif Devanagari', 'NotoSerifDevanagari/NotoSerifDevanagari[wdth,wght].ttf', '100 900'],
+];
+// italic faces: [family, file, weight]
+const ITALIC: [string, string, string][] = [
+  ['Instrument Serif', 'InstrumentSerif/InstrumentSerif-Italic.ttf', '400'],
 ];
 
 const url = (rel: string) => staticFile(`fonts/${rel}`); // staticFile() URL-encodes special characters itself
@@ -20,8 +33,8 @@ export const loadFonts = () => {
   loaded = true;
   const handle = delayRender('fonts');
   Promise.all(
-    FACES.map(([family, rel, weight]) => {
-      const f = new FontFace(family, `url(${url(rel)})`, {weight});
+    [...FACES.map((f) => [...f, 'normal']), ...ITALIC.map((f) => [...f, 'italic'])].map(([family, rel, weight, style]) => {
+      const f = new FontFace(family, `url(${url(rel)})`, {weight, style});
       return f.load().then((ff) => (document.fonts as unknown as Set<FontFace>).add(ff));
     }),
   )

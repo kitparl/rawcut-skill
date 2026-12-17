@@ -510,6 +510,18 @@ def cmd_voice(args):
     _out(args, r, "\n".join(lines))
 
 
+def cmd_sound(args):
+    ws = _ws(args)
+    if args.action == "list":
+        from .sound.synth import AMBIENCE, BEDS, UI
+        return _out(args, {"ui": UI, "ambience": AMBIENCE, "bed": BEDS},
+                    f"ui: {', '.join(UI)}\nambience: {', '.join(AMBIENCE)}\nbed: {', '.join(BEDS)}\n"
+                    "(all synthesized by rawcut: no third-party license)")
+    from .sound.freesound import fetch
+    p = fetch(ws, " ".join(args.query), max_duration=args.max_duration)
+    _out(args, {"path": ws.rel(p)}, f"CC0 sound saved: {ws.rel(p)} (provenance next to it)")
+
+
 def cmd_learn(args):
     from .learn import Knowledge
     ws = _ws(args)
@@ -704,6 +716,10 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--approve", type=int, action="append", help="cut this repeated line (#)")
     p.add_argument("--reject", type=int, action="append", help="keep this repeated line (#)")
     p.add_argument("--restore", type=int, action="append", help="undo an automatic cut (#)")
+    p = P("sound", cmd_sound, "list built-in synthesized sounds, or fetch a CC0 sound from Freesound", project=False)
+    p.add_argument("action", choices=["list", "fetch"])
+    p.add_argument("query", nargs="*")
+    p.add_argument("--max-duration", type=float, default=20)
     p = P("tts", cmd_tts, "local placeholder voiceover via macOS say (synthetic; disclose)")
     p.add_argument("--text", required=True)
     p.add_argument("--voice", default="Samantha")

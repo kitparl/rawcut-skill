@@ -177,7 +177,8 @@ class Renderer:
         asset_sha = (self._assets.get(clip.get("asset_id")) or {}).get("sha256")
         keep = {k: v for k, v in clip.items() if k not in ("note", "tl_in", "tl_out", "transition_in", "id", "layout_px")}
         if clip.get("type") == "explainer":
-            from .explainer.remotion import lock_sha
+            from .explainer.remotion import custom_keys, lock_sha, write_custom_index
+            write_custom_index(custom_keys(clip.get("props") or {}))   # index first, so the hash matches the render
             keep = dict(keep, _remotion_lock=lock_sha())
         return sha256_obj({"v": SEG_VERSION, "clip": keep, "W": W, "H": H, "frames": frames, "fps": str(self.fps),
                            "q": self.q["segment"], "flags": self.flags, "alpha": alpha, "sha": asset_sha,

@@ -1,2 +1,3 @@
 ["title_card", "text", "code_card", "phone", "browser", "chat", "notification", "form", "list", "social_card", "terminal",
- "icon", "diagram", "map", "counter", "bar_chart", "line_chart", "end_card"]
+ "icon", "diagram", "map", "counter", "bar_chart", "line_chart", "end_card",
+ "weather", "mover", "crowd", "place"]

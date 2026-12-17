@@ -11,6 +11,7 @@ from .anchors import frame_of, resolve
 from .brand import load_brand  # noqa: F401  (re-exported for callers)
 from .words import Word
 
+CUSTOM_DIR = C.skill_path("remotion", "src", "custom")
 DATA_TYPES = {"counter", "bar_chart", "line_chart", "social_card"}
 DEFAULT_ENTER = {"title_card": "pop", "diagram": "draw", "terminal": "type", "text": "fade", "end_card": "rise"}
 CAPTION_BAND_H = 0.09
@@ -98,7 +99,7 @@ def _nested_timing(el: dict, inF: int, outF: int, *, words, fps, known) -> dict:
 
 
 def compile_explainer(section: dict, words: list[Word], *, fps: Fraction, W: int, H: int, brand: dict,
-                      voice_frames: int) -> dict:
+                      voice_frames: int, project: str | None = None) -> dict:
     section = json.loads(json.dumps(section, default=str))  # deep copy; the plan stays untouched
     for sc in section.get("scenes") or []:
         if "true" in sc and "on" not in sc:   # YAML 1.1 reads a bare `on:` key as boolean True
@@ -159,6 +160,16 @@ def compile_explainer(section: dict, words: list[Word], *, fps: Fraction, W: int
             if el.get("illustrative"):
                 labels.append(eid)
             el = dict(el, props=_nested_timing(el, inF, outF, words=words, fps=fps, known=known))
+            if el["type"] == "custom":
+                comp = el["props"]["component"]
+                d = CUSTOM_DIR / str(project or "")
+                # exact (case-sensitive) name: macOS would let ferry.tsx satisfy Ferry and register another key
+                if not project or not d.is_dir() or f"{comp}.tsx" not in {p.name for p in d.iterdir()}:
+                    raise StudioError(E_VALIDATION, f"element {eid!r}: custom component not found: "
+                                      f"remotion/src/custom/{project}/{comp}.tsx",
+                                      "write it (default export, element contract), render stills to check it, "
+                                      "then build again — see workflows/explainer.md#custom-components")
+                el["props"]["component_key"] = f"custom:{project}/{comp}"
             if el["type"] == "end_card":
                 el["props"].setdefault("handle", brand.get("handle", "@yourhandle"))
             slot = el.get("slot", "center")
@@ -168,12 +179,23 @@ def compile_explainer(section: dict, words: list[Word], *, fps: Fraction, W: int
                                     "inF": inF, "outF": outF,
                                     "enter": el.get("enter", DEFAULT_ENTER.get(el["type"], "rise")),
                                     "exit": el.get("exit", "fade"), "state": el.get("state", out["state"]),
-                                    "illustrative": bool(el.get("illustrative"))})
-    return {"theme": theme,
+                                    "illustrative": bool(el.get("illustrative")), "sfx": el.get("sfx")})
+    from .qc import _strings
+    from .typepacks import NO_TONE_TYPES, choose_pack, mark_emphasis, word_key
+    texts = [s["title"] for s in scenes_in if s.get("title")] + [t for s in scenes_in for e in s.get("elements") or []
+                                                                  if e["type"] not in NO_TONE_TYPES
+                                                                  for t in _strings(e.get("props"))]
+    pack = choose_pack(section, series, texts)
+    title_words = {k for s in scenes_in for e in s.get("elements") or [] if e["type"] == "title_card"
+                   for w in str((e.get("props") or {}).get("text", "")).split() if len(k := word_key(w)) >= 4}
+    cues = _caption_cues(words, fps, total) if cap_on else []
+    mark_emphasis(cues, (section.get("captions") or {}).get("emphasis"), title_words)
+    return {"theme": theme, "typePack": pack,
             "series": {"name": series.get("name", "YOUR SERIES"), "handle": brand.get("handle", "@yourhandle"),
                        "episode": section.get("episode")},
             "accent": series.get("accent"),
             "fps": float(fps) if fps.denominator != 1 else int(fps), "width": W, "height": H,
             "durationInFrames": total, "scenes": scenes,
-            "captions": _caption_cues(words, fps, total) if cap_on else [],
-            "captionBand": lay["band"], "safe": lay["safe"], "illustrative_labels": labels}
+            "captions": cues,
+            "captionBand": lay["band"], "safe": lay["safe"], "illustrative_labels": labels,
+            "sound": section.get("sound") or {}}

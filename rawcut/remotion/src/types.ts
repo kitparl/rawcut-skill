@@ -25,11 +25,12 @@ export type Scene = {
 export type CaptionCue = {
   inF: number;
   outF: number;
-  words: {text: string; inF: number; outF: number}[];
+  words: {text: string; inF: number; outF: number; em?: boolean}[];
 };
 
 export type ExplainerProps = {
   theme: string;
+  typePack?: string;
   series?: {name: string; handle: string; episode?: number | null};
   fps: number;
   width: number;
