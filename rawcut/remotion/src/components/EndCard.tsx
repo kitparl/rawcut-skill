@@ -15,8 +15,8 @@ export const EndCard: ElementComponent = ({props, theme, el, frame, unit}) => {
         borderRadius: 99, backgroundColor: theme.accent, color: theme.name === 'neon-hud' ? '#03140A' : '#FFF',
         fontFamily: stack(theme, 'mono'), fontWeight: 700, fontSize: 26 * unit, letterSpacing: 4 * unit, textTransform: 'uppercase',
         boxShadow: glow(theme, theme.accent, 16)}}>{String(props.cta ?? 'Follow')}</div>
-      <div style={{marginTop: 20 * unit, opacity: h, fontFamily: stack(theme, 'mono'), fontSize: 26 * unit, color: theme.muted}}>
-        {String(props.handle ?? '')}</div>
+      {Boolean(props.handle) && <div style={{marginTop: 20 * unit, opacity: h, fontFamily: stack(theme, 'mono'), fontSize: 26 * unit, color: theme.muted}}>
+        {String(props.handle)}</div>}
     </div>
   );
 };

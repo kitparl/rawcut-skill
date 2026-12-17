@@ -5,4 +5,5 @@ series:
   default:
     name: "YOUR SERIES"
     theme: neon-hud        # mono-dot | neon-hud
+    # branding: {name: false, handle: false, episode: false, progress: false}
     # accent: "#39FF88"    # optional color override

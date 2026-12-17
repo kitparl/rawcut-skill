@@ -6,6 +6,24 @@ Looks: `mono-dot` (black, dot-matrix icons, blue accent) and `neon-hud` (dark gr
 green solution states). Series name, handle and accent live in `03_MISC_ASSETS/brand.yaml`
 (copy `templates/brand/brand.yaml`; placeholders until the user decides).
 
+## Frame and motion
+
+Start with the visual that explains the beat. A story can open on a place, a tutorial on a UI action,
+and a comparison on two competing outcomes. Use a scene title only when it adds context beyond the captions.
+Keep enough contrast for the voice captions and check the transition into the next scene.
+
+- Leave the top clear by default. Theme and accent still apply. Enable only requested branding under
+  `explainer.branding`, e.g. `branding: {name: true, handle: true}`. An episode needs both `episode: 3`
+  and `branding: {episode: true}`. The segmented Story line requires `progress: true` inside `branding`.
+  The same switches under `series.<key>.branding` in brand.yaml set defaults. The plan overrides each field.
+  For a handle only at the end, use `end_card.props.handle`.
+- Omit `slot` to auto-place simultaneous foreground items in rows on portrait and columns on landscape.
+  For a custom composition set all foreground slots explicitly. Named slots keep text clear of captions.
+  Weather and unlabelled city backdrops fill the frame with an omitted or `full` slot.
+- Scene `transition: auto` selects a short push on a title or change of state, a pull for diagrams and maps,
+  a slide for UI, or a cut. Override with `cut`, `push`, `pull` or `slide`. These keep word timing fixed.
+  For a hard reveal use a cut and `enter: none` on the element.
+
 ## Type packs (fonts + text motion) — pick one per video
 Colour comes from the theme; **typography and text animation come from the type pack**. Set `type_pack:` in the
 plan from the topic and tone (the engine guesses from the script if you don't; `series.type_pack` in brand.yaml
@@ -47,7 +65,7 @@ Every pack has a Devanagari face (Poppins / Noto Serif Devanagari / Baloo 2); QC
      (shows an ILLUSTRATIVE label). Never fake real-company numbers or quotes.
    - No third-party logos by default: generic glyphs + the brand's name in text.
    - For real cutaways, follow [automatic stock](edit.md#automatic-stock). Use top-level `overlays` with
-     `at: "word:…"`. Leave space for the captions and series frame underneath. Inspect the composite and
+     `at: "word:…"`. Keep captions and any requested branding visible. Inspect the composite and
      list numbered choices at review. Keep the scene kit when a cutaway would obscure the explanation.
 6. `$R build -p P --plan plans/draft.yaml` → errors name the element and the word (ambiguous words list every
    occurrence with its time).

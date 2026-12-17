@@ -8,22 +8,24 @@ explainer:
   series: default            # brand.yaml series key (theme comes from the series)
   # theme: mono-dot          # optional override: mono-dot | neon-hud
   # type_pack: clean-creator  # bold-viral | clean-creator | editorial | hype (default: guessed from content)
-  episode: 1
+  # Optional header switches, all off by default. Enable only requested fields.
+  # branding: {name: true, handle: true, episode: false, progress: false}
+  # episode: 1
   voice: 01_RAW_CLIPS/MY_PROJECT/vo.wav
   tail: 1.0
   captions: {style: karaoke}   # add emphasis: ["90%", "cache"] to choose highlighted words
   scenes:
     - id: hook
-      title: "1 iPhone, 2 orders"
       state: problem
       note: "hook: show the bug in one picture before explaining it"
       elements:
         - id: hook_title
           type: title_card
           props: {text: "RACE CONDITION", sub: "classic interview question"}
-          slot: center
           in: "word:race condition"
     - id: setup
+      # transition: auto      # cut | push | pull | slide
+      # Omit slots for automatic rows or columns. Use explicit boxes for a custom arrangement.
       on: "word:app"
       title: "Two buyers, one stock"
       elements:

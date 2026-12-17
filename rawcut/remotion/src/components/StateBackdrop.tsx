@@ -1,39 +1,51 @@
 import React from 'react';
-import {AbsoluteFill, interpolate, useCurrentFrame, useVideoConfig} from 'remotion';
+import {AbsoluteFill, useCurrentFrame, useVideoConfig} from 'remotion';
 import type {Scene} from '../types';
-import type {Theme} from '../themes';
+import {stateColor, type Theme} from '../themes';
+import {ramp} from '../timing';
 
-const TINT: Record<string, Record<string, string>> = {
-  'neon-hud': {neutral: 'rgba(57,255,136,0.10)', problem: 'rgba(255,59,78,0.20)', solution: 'rgba(57,255,136,0.16)'},
-  'mono-dot': {neutral: 'rgba(59,130,246,0.00)', problem: 'rgba(255,77,94,0.12)', solution: 'rgba(52,211,153,0.08)'},
+/** Flowing contours on hero cards, drafting dots for technical scenes, soft light elsewhere. */
+const Atmosphere: React.FC<{theme: Theme; scene?: Scene}> = ({theme, scene}) => {
+  const frame = useCurrentFrame();
+  const {fps, width, height} = useVideoConfig();
+  const drift = Math.sin(frame / fps * 0.48);
+  const col = stateColor(theme, scene?.state ?? 'neutral');
+  const hero = scene?.elements.some(e => e.type === 'title_card' && e.box.h > 0.2);
+  const technical = scene?.elements.some(e => ['diagram', 'terminal', 'code_card', 'line_chart', 'bar_chart'].includes(e.type));
+  const pitch = Math.min(width, height) / 26;
+  const side = scene?.state === 'problem' ? 94 : 6;
+  return (
+    <AbsoluteFill style={{backgroundColor: theme.bg,
+      backgroundImage: `radial-gradient(ellipse 85% 60% at ${side + drift * 6}% 18%, ${col}${hero ? '3a' : '20'}, transparent),
+        radial-gradient(ellipse 80% 55% at ${100 - side}% 84%, ${col}18, transparent)`}}>
+      {hero ? (
+        <svg viewBox="0 0 1000 1600" preserveAspectRatio="none" width="100%" height="100%" fill="none" stroke={col}>
+          {[0, 1].map(i => (
+            <g key={i} transform={i ? 'rotate(180 500 800)' : undefined} opacity={i ? 0.46 : 0.8}>
+              {Array.from({length: 24}, (_, j) =>
+                <path key={j} opacity={0.32 - j * 0.012} strokeWidth={1.4}
+                  d={`M -30 ${-120 + j * 16} C 440 ${380 + drift * 52 + j * 9} 680 ${-130 + j * 4} 1040 ${270 + j * 12}`} />)}
+            </g>
+          ))}
+        </svg>
+      ) : technical ? (
+        <AbsoluteFill style={{backgroundImage: `radial-gradient(${col}33 1.3px, transparent 1.6px)`,
+          backgroundSize: `${pitch}px ${pitch}px`, maskImage: 'radial-gradient(ellipse, black, transparent 80%)'}} />
+      ) : null}
+    </AbsoluteFill>
+  );
 };
 
-/** Background + state tint (problem red / solution green) cross-fading at scene boundaries. */
 export const StateBackdrop: React.FC<{theme: Theme; scenes: Scene[]}> = ({theme, scenes}) => {
   const frame = useCurrentFrame();
-  const {fps, width} = useVideoConfig();
-  const k = Math.max(0, scenes.findIndex((s) => frame >= s.from && frame < s.to));
-  const cur = scenes[k]?.state ?? 'neutral';
-  const prev = k > 0 ? scenes[k - 1].state : cur;
-  const mix = scenes[k] ? interpolate(frame, [scenes[k].from, scenes[k].from + Math.round(fps * 0.4)], [0, 1],
-    {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'}) : 1;
-  const tint = TINT[theme.name];
-  const grid = Math.round(width / 20);
+  const {fps} = useVideoConfig();
+  const i = scenes.findIndex(s => frame >= s.from && frame < s.to);
+  const scene = scenes[i];
+  const mix = i > 0 && scene.transition !== 'cut' ? ramp(frame, scene.from, fps * 0.35) : 1;
   return (
-    <AbsoluteFill style={{backgroundColor: theme.bg}}>
-      {[[prev, 1 - mix], [cur, mix]].map(([s, o], i) => (
-        <AbsoluteFill key={i} style={{opacity: o as number,
-          background: `radial-gradient(120% 70% at 50% 42%, ${tint[s as string]} 0%, rgba(0,0,0,0) 70%)`}} />
-      ))}
-      {theme.name === 'neon-hud' ? (
-        <AbsoluteFill style={{opacity: 0.05,
-          backgroundImage: `linear-gradient(${theme.accent} 1px, transparent 1px), linear-gradient(90deg, ${theme.accent} 1px, transparent 1px)`,
-          backgroundSize: `${grid}px ${grid}px`}} />
-      ) : (
-        <AbsoluteFill style={{opacity: 0.08,
-          backgroundImage: `radial-gradient(${theme.fg} 1.2px, transparent 1.4px)`, backgroundSize: `${grid}px ${grid}px`}} />
-      )}
-      <AbsoluteFill style={{background: 'radial-gradient(130% 90% at 50% 45%, rgba(0,0,0,0) 55%, rgba(0,0,0,0.65) 100%)'}} />
+    <AbsoluteFill>
+      {mix < 1 && <Atmosphere theme={theme} scene={scenes[i - 1]} />}
+      <AbsoluteFill style={{opacity: mix}}><Atmosphere theme={theme} scene={scene} /></AbsoluteFill>
     </AbsoluteFill>
   );
 };

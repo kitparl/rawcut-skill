@@ -11,6 +11,7 @@ export type ElementProps = {
   exit: string;
   state?: 'neutral' | 'problem' | 'solution';
   illustrative?: boolean;
+  background?: boolean;
 };
 
 export type Scene = {
@@ -18,6 +19,9 @@ export type Scene = {
   from: number;
   to: number;
   title?: string;
+  headingY?: number;
+  labelY?: number;
+  transition?: 'cut' | 'push' | 'pull' | 'slide';
   state: 'neutral' | 'problem' | 'solution';
   elements: ElementProps[];
 };
@@ -31,7 +35,7 @@ export type CaptionCue = {
 export type ExplainerProps = {
   theme: string;
   typePack?: string;
-  series?: {name: string; handle: string; episode?: number | null};
+  series?: {name?: string; handle?: string; episode?: number | null; progress?: boolean} | null;
   fps: number;
   width: number;
   height: number;

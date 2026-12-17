@@ -1,11 +1,11 @@
-# BUILD_STATUS — rawcut 0.6.0 (2026-12-17)
+# BUILD_STATUS — rawcut 0.6.0 + unreleased explainer changes (2026-12-18)
 
 Environment: macOS 27.0.1 arm64 (M1 Pro, 16 GB), ffmpeg 9.1 (Homebrew ffmpeg-full, keg-only), Python 3.12.16
 venv (uv), Pillow 13 + raqm 0.11/HarfBuzz 14.5 (via Homebrew fribidi), OpenCV 4.14, faster-whisper 1.2.1,
 OpenTimelineIO 0.18.1. Skill installed: `~/.claude/skills/rawcut → rawcut/` (symlink).
 
-**Test evidence:** `rawcut/bin/rawcut-test` → **251 passed, 2 skipped** (unit + integration + ASR + Remotion), 6 min 19 s.
-The baseline on main had 217 passes and 1 skip. This run skipped live Pixabay (no `PIXABAY_API_KEY`)
+**Test evidence:** `rawcut/bin/rawcut-test` → **256 passed, 2 skipped** (unit + integration + ASR + Remotion), 6 min 20 s.
+The 0.6.0 baseline had 251 passes and 2 skips. This run skipped live Pixabay (no `PIXABAY_API_KEY`)
 and DeepFilterNet (optional binary absent).
 Adapters exercised by tests are recorded in `rawcut/tests/last_run.json` and shown by `doctor`.
 
@@ -30,6 +30,7 @@ Adapters exercised by tests are recorded in `rawcut/tests/last_run.json` and sho
 | Heuristic autoplan (montage / talking head / typography) | ✅ run | validated plans; clearly labelled heuristic |
 | Local placeholder TTS (macOS say) | ✅ tested | ASR fixture |
 | Faceless explainer engine (Remotion 4.0.550): word-anchored scenes, 18 components, 2 themes, karaoke captions, QC X01–X06 | ✅ tested | `tests/test_explainer_*.py`: ±1-frame word sync on render, determinism (framemd5), cache, failure leaves no cache, −14 LUFS, visual review of every component in both themes |
+| Explainer layouts, titles and optional branding | ✅ tested | Progress off/on checked in rendered pixels. Portrait and landscape layout fixtures, full-frame backgrounds, custom boxes and scene transitions. 46.3 s Race_Condition preview passed QC with the same timings for 8 scenes and 14 elements. |
 | Roman Hinglish captions from Devanagari ASR + corrections | ✅ tested (unit) | ITRANS + glossary; corrections survive re-transcription |
 | Transcript-vs-audio sync measurement (`sync-check`) | ✅ tested on synthetic speech | median error < 25 ms on placed `say` words; **not yet measured on the user's real VO** |
 | Voice cleanup (`voice`): auto pause/filler cuts, approved retake cuts, remapped transcript, click-free joins | ✅ tested | `tests/test_voice.py`: kept words within 1 frame of their onset in the cut audio (placed synthetic speech), no clicks, decisions persist, deterministic rebuild, original untouched |

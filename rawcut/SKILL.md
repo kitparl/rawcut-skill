@@ -61,6 +61,9 @@ Simple asks get a compact path (e.g. "add Hindi captions to v3" = revise → bui
 | Multiple deliverables / batch / alternates | `modules/orchestration.md` |
 | Craft references | `references/editing-principles.md`, `references/motion-design-principles.md`, `references/technical-standards.md` |
 
+Choose the opening visual, type and pacing for this story. Leave the top clear by default across Reels and
+Shorts. Add a progress bar or persistent series branding only when requested by the user or their brand settings.
+
 ## Modes & quality
 Modes: **AUTO** (default: decide, render, review within permissions) · **DIRECTED** (approval checkpoints before major creative changes) · **REFERENCE** · **PRECISION** (exact timestamps/specs) · **GENERATIVE** (no footage) · **REVISION** (change only what was asked) · **ANALYZE** (no rendering, no modification) · **BATCH**.
 Quality: `draft` (fast, ½-res, light review) · `standard` · `premium` (default for serious work) · `master` (ProRes intermediates, densest review). Previews are always ½-res; finals render from originals.

@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+- Explainers start with a clear frame. Series name, handle, episode and segmented progress are independently
+  optional in `branding`. New builds reclaim unused header space.
+- Simultaneous elements without slots arrange in rows or columns. Weather and unlabelled city backdrops can
+  fill the frame. Titles, background motion and scene transitions adapt to content while keeping word anchors.
+
 ## 0.6.0 — 2026-12-17 — Pixabay stock and per-version licensing
 - `stock search` produces numbered Pixabay sheets. `stock fetch` saves a local rendition, provenance and inventory
   entry. Optional `PIXABAY_API_KEY`, 24-hour response cache, rate-limit backoff and SafeSearch.

@@ -156,6 +156,18 @@ def test_scene_stills_render(theme, tmp_path):
     assert a.shape == (960, 540) and a.std() > 5
 
 
+def test_progress_line_only_on_request(tmp_path):
+    p = _scene_props("neon-hud", title="", state="neutral")
+    band = slice(int(0.11 * 960), int(0.14 * 960))
+    p["series"] = None
+    plain = _still(p, tmp_path / "plain.png", 60)
+    assert plain[band].max() < 100
+    p["series"] = {"progress": True}
+    progress = _still(p, tmp_path / "progress.png", 60)
+    assert (progress[band] > 110).sum() > 200
+    assert np.array_equal(plain[160:], progress[160:])
+
+
 def test_karaoke_highlights_spoken_word(tmp_path):
     from rawcut.explainer.remotion import render_still
     p = _scene_props("neon-hud")

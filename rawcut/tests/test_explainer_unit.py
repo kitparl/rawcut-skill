@@ -164,7 +164,8 @@ def test_scene_bounds_and_defaults():
     s1, s2 = p["scenes"]
     assert s1["from"] == 0 and s1["to"] == s2["from"] == round(8.2 * 30)
     assert p["durationInFrames"] == 300 + 30 and s2["to"] == 330
-    assert p["series"] == {"name": "YOUR SERIES", "handle": "@yourhandle", "episode": 3}
+    assert p["series"] is None
+    assert (s1["transition"], s2["transition"]) == ("cut", "push")
     assert p["theme"] == "neon-hud" and (p["fps"], p["width"], p["height"]) == (30, 1080, 1920)
     db = s1["elements"][0]
     assert (db["inF"], db["outF"]) == (65, s1["to"]) and db["enter"] and db["exit"]
@@ -350,12 +351,87 @@ def test_illustrative_label_added():
     assert p["illustrative_labels"] == ["n"]
 
 
-def test_end_card_gets_brand_handle():
+def test_branding_has_independent_switches_and_no_placeholder_text():
+    from rawcut.explainer.compile import compile_explainer, validate_section
+    brand = {"handle": "@creator", "series": {"default": {"name": "Code", "branding": {"name": True}}}}
+
+    def build(flags, config=brand):
+        return compile_explainer(_section(branding=flags), WORDS, fps=F30, W=1080, H=1920,
+                                 brand=config, voice_frames=300)
+
+    plain = build({"name": False})
+    assert plain["series"] is None
+    assert build({})["series"] == {"name": "Code"}
+    assert build({"name": False, "progress": True})["series"] == {"progress": True}
+    assert build({"name": True, "handle": True}, BRAND)["series"] is None
+    full = build({"handle": True, "episode": True, "progress": True})
+    assert full["series"] == {"name": "Code", "episode": 3, "handle": "@creator", "progress": True}
+    assert full["scenes"][0]["headingY"] > plain["scenes"][0]["headingY"] == plain["safe"]["y"]
+    assert plain["scenes"][1]["elements"][0]["box"]["h"] > full["scenes"][1]["elements"][0]["box"]["h"]
+    assert validate_section(_section(branding={"progress": "yes"}))
+    with pytest.raises(StudioError, match="brand.yaml"):
+        build({}, {"series": {"default": {"branding": True}}})
+
+
+def test_end_card_handle_opt_in_and_explicit_override():
     from rawcut.explainer.compile import compile_explainer
     s = _section()
     s["scenes"][1]["elements"] = [{"id": "e", "type": "end_card", "props": {"line": "Follow for more"}}]
-    p = compile_explainer(s, WORDS, fps=F30, W=1080, H=1920, brand=BRAND, voice_frames=300)
-    assert p["scenes"][1]["elements"][0]["props"]["handle"] == "@yourhandle"
+
+    def handle():
+        p = compile_explainer(s, WORDS, fps=F30, W=1080, H=1920, brand={**BRAND, "handle": "@code"}, voice_frames=300)
+        return p["scenes"][1]["elements"][0]["props"].get("handle")
+
+    assert handle() is None
+    s["branding"] = {"handle": True}
+    assert handle() == "@code"
+    s["scenes"][1]["elements"][0]["props"]["handle"] = "@guest"
+    assert handle() == "@guest"
+
+
+@pytest.mark.parametrize("w,h,axis,extent", [(1080, 1920, "y", "h"), (1920, 1080, "x", "w")])
+def test_auto_layout_reuses_lanes_and_preserves_manual_boxes(w, h, axis, extent):
+    from rawcut.explainer.compile import compile_explainer
+    manual = {"x": 0.1, "y": 0.3, "w": 0.2, "h": 0.1}
+    s = _section()
+    s["scenes"][0]["elements"] = [
+        {"id": "a", "type": "text", "props": {"text": "One"}, "out": 4},
+        {"id": "b", "type": "text", "props": {"text": "Two"}, "out": 6},
+        {"id": "c", "type": "text", "props": {"text": "Three"}, "in": 4, "out": 6},
+        {"id": "d", "type": "text", "props": {"text": "Inset"}, "slot": manual, "out": 6},
+        {"id": "solo", "type": "title_card", "props": {"text": "Reveal"}, "in": 6}]
+    s["scenes"][1]["transition"] = "cut"
+    p = compile_explainer(s, WORDS, fps=F30, W=w, H=h, brand=BRAND, voice_frames=300)
+    a, b, c, d, solo = [e["box"] for e in p["scenes"][0]["elements"]]
+    assert a[axis] + a[extent] < b[axis]
+    assert a == c and d == manual
+    assert solo[extent] > a[extent]
+    assert p["scenes"][1]["transition"] == "cut"
+    assert p["scenes"][1]["from"] == round(8.2 * 30)
+
+    second = s["scenes"][1]
+    second.update(state="problem", transition="auto")
+    for kind, props, motion in [("notification", {"title": "New"}, "slide"), ("place", {"kind": "city"}, "pull")]:
+        second["elements"] = [{"id": "next", "type": kind, "props": props}]
+        new = compile_explainer(s, WORDS, fps=F30, W=w, H=h, brand=BRAND, voice_frames=300)
+        assert new["scenes"][1]["transition"] == motion
+
+
+def test_only_decorative_layers_can_bleed_under_captions():
+    from rawcut import config as C
+    from rawcut.explainer.qc import explainer_checks
+    scenes = _section()["scenes"]
+    scenes[0]["elements"] = [
+        {"id": "rain", "type": "weather", "props": {"kind": "rain"}},
+        {"id": "city", "type": "place", "props": {"kind": "city"}, "slot": "full"},
+        {"id": "city2", "type": "place", "props": {"kind": "city", "label": "Mumbai"}}]
+    p = _qc_props(scenes=scenes)
+    rain, city, labelled = p["scenes"][0]["elements"]
+    assert rain["background"] and city["background"]
+    assert rain["box"] == city["box"] == {"x": 0, "y": 0, "w": 1, "h": 1}
+    assert not labelled.get("background") and labelled["box"]["y"] > 0
+    checks = explainer_checks(p, C.load(None))
+    assert all(_status(checks, cid)["status"] == "pass" for cid in ("X01", "X04"))
 
 
 def test_icon_set_complete():

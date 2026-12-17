@@ -41,7 +41,7 @@ def _strings(o) -> list[str]:
     return []
 
 
-def _primary_px(el: dict, W: int, H: int) -> float | None:
+def _primary_px(el: dict, W: int, H: int, pack: str | None = None) -> float | None:
     """Size of the component's main readable text in px; None when it shows no text."""
     unit = W / 1000
     if el["type"] in ("icon", "weather", "mover", "crowd", "place") and not (el.get("props") or {}).get("label"):
@@ -52,10 +52,15 @@ def _primary_px(el: dict, W: int, H: int) -> float | None:
     p = el.get("props") or {}
     if el["type"] == "title_card":
         text = str(p.get("text", ""))
+        # Match TitleCard.tsx: split near the middle only in a tall box, and preserve equations.
         words = text.split()
-        lines = 2 if len(words) > 2 and len(text) > 12 else 1
-        longest = max(len(text) // lines, 1)
-        return min(bh * (0.36 if p.get("sub") else 0.42) / lines, bw / (longest * 0.6))
+        if bh >= bw * 0.45 and len(text) > 10 and len(words) > 1 and not re.search(r"\s[+=×÷−-]\s", text):
+            longest = min(max(len(" ".join(words[:i])), len(" ".join(words[i:]))) for i in range(1, len(words)))
+            lines = 2
+        else:
+            longest, lines = max(len(text), 1), 1
+        char_w = {"bold-viral": 0.74, "editorial": 0.5, "hype": 0.48}.get(pack, 0.64)
+        return min(bh * (0.66 if p.get("sub") else 0.84) / lines, bw * 0.96 / (longest * char_w))
     if el["type"] == "counter":
         full = f"{p.get('prefix', '')}{p.get('to', 0):,}{p.get('suffix', '')}"
         return min(bh * 0.5, bw / (len(full) * 0.62))
@@ -122,11 +127,12 @@ def explainer_checks(props: dict, cfg: dict) -> list[dict]:
     wps = float(cfg["typography"].get("reading_wps", 3.2))
     els = [e for s in props["scenes"] for e in s["elements"]]
 
-    outside = [{"id": e["id"], "box": e["box"]} for e in els if not _inside(e["box"], safe)]
+    foreground = [e for e in els if not e.get("background")]
+    outside = [{"id": e["id"], "box": e["box"]} for e in foreground if not _inside(e["box"], safe)]
     if band and not _inside(band, safe):
         outside.append({"id": "captions", "box": band})
     small = [{"id": e["id"], "type": e["type"], "size_px": round(px, 1)} for e in els
-             if (px := _primary_px(e, W, H)) is not None and px < min_px - 0.5]
+             if (px := _primary_px(e, W, H, props.get("typePack"))) is not None and px < min_px - 0.5]
     holds = []
     for e in els:
         n = sum(len(_WORD.findall(s)) for s in _strings(e.get("props")))
@@ -136,7 +142,7 @@ def explainer_checks(props: dict, cfg: dict) -> list[dict]:
         have = (e["outF"] - e["inF"]) / fps
         if have + 1e-6 < need:
             holds.append({"id": e["id"], "words": n, "on_screen_s": round(have, 2), "needs_s": round(need, 2)})
-    overlap = [{"id": e["id"], "box": e["box"]} for e in els if band and _intersects(e["box"], band)]
+    overlap = [{"id": e["id"], "box": e["box"]} for e in foreground if band and _intersects(e["box"], band)]
 
     missing, emoji = glyph_issues(props)
     checks = [

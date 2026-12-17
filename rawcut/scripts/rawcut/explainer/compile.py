@@ -27,12 +27,12 @@ def validate_section(section: dict) -> list[str]:
             for e in sorted(v.iter_errors(section), key=lambda e: list(e.absolute_path))]
 
 
-def layout(platform: str | None, captions_on: bool) -> dict:
+def layout(platform: str | None, captions_on: bool, reserve: float = 0) -> dict:
     sa = C.platform(platform or "instagram_reels")["safe_area"]
     x0, x1, y0, y1 = sa["left"], 1 - sa["right"], sa["top"], 1 - sa["bottom"]
     band = {"x": x0, "y": round(y1 - CAPTION_BAND_H, 4), "w": round(x1 - x0, 4), "h": CAPTION_BAND_H} \
         if captions_on else None
-    top = y0 + 0.10                      # series frame header + scene title live above this
+    top = y0 + reserve
     bottom = (band["y"] - 0.015) if band else y1
     h = bottom - top
     full = {"x": x0, "y": top, "w": x1 - x0, "h": h}
@@ -42,6 +42,77 @@ def layout(platform: str | None, captions_on: bool) -> dict:
              "bottom": {"x": x0, "y": top + 0.52 * h, "w": x1 - x0, "h": 0.48 * h}}
     return {"slots": {k: {kk: round(vv, 4) for kk, vv in b.items()} for k, b in slots.items()},
             "band": band, "safe": {"x": x0, "y": y0, "w": x1 - x0, "h": y1 - y0}}
+
+
+def _branding(section: dict, series: dict, brand: dict) -> dict:
+    """Only publish selected fields. Never put template placeholders on screen."""
+    defaults = series.get("branding", {})
+    if not isinstance(defaults, dict) or any(k not in {"name", "handle", "episode", "progress"} or
+                                             not isinstance(v, bool) for k, v in defaults.items()):
+        raise StudioError(E_VALIDATION, "Invalid branding in brand.yaml",
+                          "set name, handle, episode and progress to true or false inside branding")
+    flags = {**defaults, **section.get("branding", {})}
+    values = {"name": series.get("name"), "handle": brand.get("handle"), "episode": section.get("episode"),
+              "progress": True}
+    return {k: v for k, v in values.items() if flags.get(k) is True and v is not None
+            and v not in ("", "YOUR SERIES", "@yourhandle")}
+
+
+def _compose(scene: dict, elements: list[dict], slots: dict, wide: bool) -> None:
+    """Use content and concurrent spans to allocate unplaced elements. Keep authored boxes exact."""
+    auto = []
+    for el, spec in zip(scene["elements"], elements):
+        kind = el["type"]
+        slot = spec.get("slot")
+        city = kind == "place" and el["props"].get("kind", "city") == "city" and not el["props"].get("label")
+        if (kind == "weather" or city) and slot in (None, "full"):
+            el["box"] = {"x": 0, "y": 0, "w": 1, "h": 1}
+            el["background"] = True
+        elif slot is not None:
+            el["box"] = dict(slot if isinstance(slot, dict) else slots[slot])
+        else:
+            el["box"] = dict(slots["full" if kind in ("diagram", "map", "phone", "browser", "place") else "center"])
+            if kind not in ("place", "mover", "crowd"):
+                auto.append(el)
+    # Two or more simultaneous foreground items get stable rows (columns for widescreen).
+    # Sequential replacements reuse a row. No jumping when the next element appears.
+    lanes = []
+    end = 0
+    for el in sorted(auto, key=lambda e: e["inF"]):
+        if el["inF"] >= end:
+            _arrange_lanes(lanes, slots["full"], wide)
+            lanes = []
+        end = max(end, el["outF"])
+        lane = next((row for row in lanes if row[-1]["outF"] <= el["inF"]), None)
+        if lane is None:
+            lane = []
+            lanes.append(lane)
+        lane.append(el)
+    _arrange_lanes(lanes, slots["full"], wide)
+
+
+def _arrange_lanes(lanes: list[list[dict]], full: dict, wide: bool) -> None:
+    """Split only overlapping groups. A solo visual later in the scene gets its whole slot back."""
+    if len(lanes) < 2:
+        return
+    axis, extent = ("x", "w") if wide else ("y", "h")
+    step = full[extent] / len(lanes)
+    for i, lane in enumerate(lanes):
+        for el in lane:
+            el["box"] = {**full, axis: round(full[axis] + (i + 0.04) * step, 4), extent: round(step * 0.92, 4)}
+
+
+def _transition(scene: dict, previous: dict | None) -> str:
+    if not previous:
+        return "cut"
+    kinds = {e["type"] for e in scene["elements"]}
+    if "title_card" in kinds or scene["state"] != previous["state"]:
+        return "push"
+    if kinds & {"map", "diagram", "place", "bar_chart", "line_chart"}:
+        return "pull"
+    if kinds & {"phone", "notification", "chat", "list", "browser"}:
+        return "slide"
+    return "cut"
 
 
 def _caption_cues(words: list[Word], fps: Fraction, total: int) -> list[dict]:
@@ -116,6 +187,10 @@ def compile_explainer(section: dict, words: list[Word], *, fps: Fraction, W: int
     theme = section.get("theme") or series.get("theme", "neon-hud")
     total = voice_frames + frame_of(float(section.get("tail", 1.0)), fps)
     cap_on = (section.get("captions") or {}).get("style", "karaoke") != "none"
+    branding = _branding(section, series, brand)
+    # Header measurements scale with the short edge, just like the Remotion text.
+    unit = min(W / H, 1)
+    head = (0.047 if branding.keys() - {"progress"} else 0) + (0.024 if branding.get("progress") else 0)
     lay = layout(section.get("platform"), cap_on)
 
     known: dict[str, tuple[int, int]] = {}
@@ -138,8 +213,15 @@ def compile_explainer(section: dict, words: list[Word], *, fps: Fraction, W: int
         scenes.append({"id": sc["id"], "from": a, "to": b, "title": sc.get("title"),
                        "state": sc.get("state", "neutral"), "elements": []})
     labels = []
-    for sc, out in zip(scenes_in, scenes):
-        for el in sc.get("elements") or []:
+    for index, (sc, out) in enumerate(zip(scenes_in, scenes)):
+        specs = sc.get("elements") or []
+        title_h = 0.126 if sc.get("title") else 0
+        label_h = 0.036 if any(e.get("illustrative") for e in specs) else 0
+        reserve = (head + title_h + label_h) * unit
+        slots = layout(section.get("platform"), cap_on, reserve)["slots"]
+        out["headingY"] = lay["safe"]["y"] + head * unit
+        out["labelY"] = out["headingY"] + title_h * unit
+        for el in specs:
             eid = el["id"]
             if eid in known:
                 raise StudioError(E_VALIDATION, f"duplicate id {eid!r}")
@@ -170,16 +252,18 @@ def compile_explainer(section: dict, words: list[Word], *, fps: Fraction, W: int
                                       "write it (default export, element contract), render stills to check it, "
                                       "then build again — see workflows/explainer.md#custom-components")
                 el["props"]["component_key"] = f"custom:{project}/{comp}"
-            if el["type"] == "end_card":
-                el["props"].setdefault("handle", brand.get("handle", "@yourhandle"))
-            slot = el.get("slot", "center")
-            box = dict(slot) if isinstance(slot, dict) else dict(lay["slots"][slot])
+            if el["type"] == "end_card" and branding.get("handle"):
+                el["props"].setdefault("handle", branding["handle"])
             known[eid] = (inF, outF)
-            out["elements"].append({"id": eid, "type": el["type"], "props": el.get("props") or {}, "box": box,
+            out["elements"].append({"id": eid, "type": el["type"], "props": el.get("props") or {},
                                     "inF": inF, "outF": outF,
                                     "enter": el.get("enter", DEFAULT_ENTER.get(el["type"], "rise")),
                                     "exit": el.get("exit", "fade"), "state": el.get("state", out["state"]),
                                     "illustrative": bool(el.get("illustrative")), "sfx": el.get("sfx")})
+        _compose(out, specs, slots, W > H)
+        transition = sc.get("transition", "auto")
+        out["transition"] = (_transition(out, scenes[index - 1] if index else None)
+                             if transition == "auto" else transition)
     from .qc import _strings
     from .typepacks import NO_TONE_TYPES, choose_pack, mark_emphasis, word_key
     texts = [s["title"] for s in scenes_in if s.get("title")] + [t for s in scenes_in for e in s.get("elements") or []
@@ -191,8 +275,7 @@ def compile_explainer(section: dict, words: list[Word], *, fps: Fraction, W: int
     cues = _caption_cues(words, fps, total) if cap_on else []
     mark_emphasis(cues, (section.get("captions") or {}).get("emphasis"), title_words)
     return {"theme": theme, "typePack": pack,
-            "series": {"name": series.get("name", "YOUR SERIES"), "handle": brand.get("handle", "@yourhandle"),
-                       "episode": section.get("episode")},
+            "series": branding or None,
             "accent": series.get("accent"),
             "fps": float(fps) if fps.denominator != 1 else int(fps), "width": W, "height": H,
             "durationInFrames": total, "scenes": scenes,
