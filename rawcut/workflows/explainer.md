@@ -11,6 +11,12 @@ green solution states). Series name, handle and accent live in `03_MISC_ASSETS/b
    use `$R tts` (macOS `say`, synthetic, **disclosed**), then re-time when the real VO arrives.
 2. `$R ingest -p P` → `$R analyze -p P --transcribe --language hi` (model ≥ small writes Devanagari; the engine
    converts it to Roman Hinglish with `config/hinglish_glossary.yaml` + `03_MISC_ASSETS/glossary.yaml`).
+2b. **Clean the voice:** `$R voice -p P` → AI denoise when the take is noisy (DeepFilterNet, local; `--denoise
+   on|off` to force), pauses > 0.6 s shortened to 0.25 s and pure fillers (umm/uh/hmm/aa) cut automatically —
+   never "matlab/like/basically". Lines said twice are **questions for the user**: show both versions, then
+   `--approve N` (cut the first) or `--reject N` (keep both). `--restore N` undoes an automatic cut. The original
+   is untouched; the clean WAV in `03_MISC_ASSETS/<P>/voice/` has its own remapped transcript — use it for
+   `voice:` and `audio.voiceover` and for `words`/`sync-check` below (`--asset <clean path>`).
 3. `$R words -p P` — Roman word list with times; `LOW` marks low-confidence words. Fix mishearings with
    `--fix "OLD@SECONDS=NEW"` (stored per project, survives re-transcription). Check names and numbers.
 4. `$R sync-check -p P` — measured transcript-vs-audio word timing. p90 ≤ 67 ms (2 frames) → trust word

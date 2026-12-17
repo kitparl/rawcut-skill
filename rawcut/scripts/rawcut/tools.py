@@ -213,6 +213,11 @@ def capability_report(tested: dict | None = None) -> dict:
         limitations=["license: free for individuals / orgs <= 3 people; larger orgs need a company license"]
         + ([] if _rv else ["not installed: run setup.sh --remotion"]),
         use="faceless explainer engine (UI mocks, diagrams, karaoke captions)")
+    from .voice.noise import deepfilter_path
+    _df = deepfilter_path()
+    add("deepfilternet", "audio", _df is not None, "0.5.6" if _df else None, ["ai_speech_denoise"],
+        limitations=["MIT OR Apache-2.0; local only"] + ([] if _df else ["not installed: run setup.sh --denoise"]),
+        use="AI noise removal for recorded voiceovers (auto when noisy)")
     add("blender", "3d_vfx", shutil.which("blender") is not None, None,
         limitations=["not installed" if not shutil.which("blender") else "adapter not exercised"],
         use="3D titles / particles (optional)")

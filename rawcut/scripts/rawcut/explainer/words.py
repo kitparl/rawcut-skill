@@ -16,7 +16,6 @@ from ..jsonio import read_yaml, write_yaml
 from ..transcribe import all_words, load_transcript
 
 DEVANAGARI = re.compile(r"[ऀ-ॿ]")
-_PUNCT = re.compile(r"[^\w\s]", re.U)
 CORRECTION_WINDOW_S = 0.5
 
 
@@ -32,8 +31,9 @@ class Word:
 
 
 def norm(s: str) -> str:
+    # strip punctuation/symbols by Unicode category: Devanagari vowel signs and virama are marks, not punctuation
     s = unicodedata.normalize("NFC", s).lower()
-    return _PUNCT.sub("", s).strip()
+    return "".join(ch for ch in s if unicodedata.category(ch)[0] not in "PS").strip()
 
 
 def _itrans_casual(core: str) -> str:

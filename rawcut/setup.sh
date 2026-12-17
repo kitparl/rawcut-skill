@@ -21,6 +21,23 @@ else
   [ -d .venv ] || python3 -m venv .venv
   PIP=".venv/bin/python -m pip install"
 fi
+if [ "$1" = "--denoise" ]; then
+  # DeepFilterNet standalone binary (MIT OR Apache-2.0, code + model weights), local AI speech denoise
+  case "$(uname -s)-$(uname -m)" in
+    Darwin-arm64) ASSET=deep-filter-0.5.6-aarch64-apple-darwin ;;
+    Darwin-x86_64) ASSET=deep-filter-0.5.6-x86_64-apple-darwin ;;
+    Linux-x86_64) ASSET=deep-filter-0.5.6-x86_64-unknown-linux-musl ;;
+    Linux-aarch64) ASSET=deep-filter-0.5.6-aarch64-unknown-linux-gnu ;;
+    *) echo "no DeepFilterNet build for this platform"; exit 1 ;;
+  esac
+  printf "Download DeepFilterNet %s (~28 MB) into %s/vendor? [y/N] " "$ASSET" "$DIR"
+  read -r ans; [ "$ans" = "y" ] || [ "$ans" = "Y" ] || { echo "skipped"; exit 0; }
+  mkdir -p vendor
+  curl -fL -o vendor/deep-filter "https://github.com/Rikorose/DeepFilterNet/releases/download/v0.5.6/$ASSET"
+  chmod +x vendor/deep-filter
+  bin/rawcut doctor || true
+  exit 0
+fi
 if [ "$1" = "--remotion" ]; then
   command -v node >/dev/null 2>&1 || { echo "node: MISSING (need Node 20+, e.g. via nvm)"; exit 1; }
   printf "Install Remotion + headless Chrome (~200 MB download) into %s/remotion? [y/N] " "$DIR"
