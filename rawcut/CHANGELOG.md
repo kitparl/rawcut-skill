@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.6.0 — 2026-12-17 — Pixabay stock and per-version licensing
+- `stock search` produces numbered Pixabay sheets. `stock fetch` saves a local rendition, provenance and inventory
+  entry. Optional `PIXABAY_API_KEY`, 24-hour response cache, rate-limit backoff and SafeSearch.
+- Time overlays with `word:phrase#2` or clip anchors. Review packets list numbered stock choices for revisions.
+- `deliver` groups the master, `License_Report.json`, `Credits.txt` and `Asset_Sources.csv` under `Final/vNNN/`.
+  The report includes media, motion fonts and explainer resources. Local assets can use a nearby `LICENSES.md`.
+- T16 defaults to commercial rights, warns on unknowns and fails non-commercial licenses and Freesound API
+  downloads. Explicit `rights: personal` keeps the report and skips commercial enforcement.
+
 ## 0.5.0 — 2026-12-17 — type packs (trendy fonts + animated captions)
 - Explainer `type_pack`: `bold-viral` (Montserrat, pop captions, yellow keyword box), `clean-creator` (Poppins,
   pill captions; default), `editorial` (Instrument Serif + Inter, fade-up), `hype` (Anton, one-word slam).

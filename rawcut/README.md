@@ -19,6 +19,11 @@ bin/rawcut init --workspace ~/Video_Editing_Workspace
 ```
 Linux: install ffmpeg + libfribidi from your distro, then `./setup.sh`. `bin/rawcut doctor` shows what works.
 
+For automatic stock footage and images, sign in to [Pixabay](https://pixabay.com/api/docs/) and set
+`PIXABAY_API_KEY` in the environment that runs rawcut. Keep the key out of plans and config files.
+`bin/rawcut doctor` shows availability. Without a key, editing still works with local media and graphics.
+See [automatic selection and license table format](workflows/edit.md#automatic-stock).
+
 ## The workspace
 ```
 Video_Editing_Workspace/
@@ -42,7 +47,7 @@ Originals are never modified. Versions are never overwritten. Spaces, Unicode an
 - "Remember: for Aurum, no whip transitions ever." → stored as a brand-scoped preference.
 
 ## What you get per project
-`04_OUTPUT/<P>/Drafts/` previews and full renders · `Final/` delivered masters · `Captions/` SRT+VTT ·
+`04_OUTPUT/<P>/Drafts/` previews and full renders · `Final/vNNN/` master, license report, credits and sources CSV · `Captions/` SRT+VTT ·
 `Editable_Project/` canonical timeline, plan, `.otio`, `.edl`, optional ProRes 4444 graphics layer ·
 `Reports/` creative plan, QC reports, review contact sheets, revision history, delivery manifest.
 
@@ -56,7 +61,7 @@ Originals are never modified. Versions are never overwritten. Spaces, Unicode an
 ## CLI (deterministic engine)
 `bin/rawcut --help` — doctor, init, new-project, ingest, analyze, reference, intake, context, autoplan, build,
 validate, render, review, revise, diff, timeline, approve, deliver, status/resume, presets, fonts,
-motion-preview, tts, learn …. The CLI never pretends to do creative reasoning; plans come from Claude (or the
+motion-preview, stock, sound, tts, learn …. The CLI never pretends to do creative reasoning; plans come from Claude (or the
 clearly-labelled heuristic `autoplan`).
 
 ## Tests

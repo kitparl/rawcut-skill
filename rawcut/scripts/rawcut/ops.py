@@ -380,6 +380,7 @@ def approve(ws: Workspace, project: str, version, note: str | None) -> dict:
 def deliver(ws: Workspace, project: str, version, cfg: dict, *, force: bool = False, srt: bool = True,
             editable: bool = True, graphics_layer: bool = False) -> dict:
     from .export import write_captions, write_editable
+    from . import licenses
     vs = Versions(ws, project)
     v, tl = load_timeline(ws, project, version)
     ver = vs.get(v)
@@ -391,7 +392,12 @@ def deliver(ws: Workspace, project: str, version, cfg: dict, *, force: bool = Fa
         raise StudioError(E_STATE, f"v{v} has not passed technical QC",
                           f"run: studio.py review --project {project} --version {v} (or --force with a stated reason)")
     label = tl["format"].get("label") or C.aspect_label(tl["format"]["width"], tl["format"]["height"])
-    dst = ws.out_dir(project, "Final") / f"{project}_v{v:03d}_{label}.mp4"
+    report = licenses.manifest(ws, tl, read_json(ws.abs(rec["report"])) if rec.get("report") else None)
+    if report["rights"] != "personal" and licenses.issues(report)["non_commercial"] and not force:
+        raise StudioError(E_STATE, "T16: non-commercial assets in a commercial delivery",
+                          "replace the restricted assets and review again", licenses.issues(report))
+    folder = ws.safe_path(ws.out_dir(project, "Final") / f"v{v:03d}")
+    dst = folder / f"{project}_v{v:03d}_{label}.mp4"
     if dst.exists():
         if sha256_file(dst) != rec["sha256"]:
             raise StudioError(E_EXISTS, f"{ws.rel(dst)} exists with different content; never overwritten")
@@ -401,6 +407,7 @@ def deliver(ws: Workspace, project: str, version, cfg: dict, *, force: bool = Fa
         shutil.copyfile(ws.abs(rec["path"]), tmp)
         os.replace(tmp, dst)
     files = [{"path": ws.rel(dst), "sha256": rec["sha256"], "kind": "video"}]
+    files += licenses.write_reports(ws, folder, report)
     if srt and tl.get("captions") and tl["captions"].get("cues"):
         files += write_captions(ws, project, v, tl)
     if editable:

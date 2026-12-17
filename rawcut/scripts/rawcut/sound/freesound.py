@@ -54,7 +54,7 @@ def fetch(ws, query: str, max_duration: float = 20) -> Path:
         tmp.write_bytes(data)
         tmp.replace(out)
     write_json(out.with_suffix(".provenance.json"),
-               {"source": "freesound.org", "id": h["id"], "name": h.get("name"), "author": h.get("username"),
+               {"source": "freesound.org", "api_terms": "non-commercial", "id": h["id"], "name": h.get("name"), "author": h.get("username"),
                 "url": h.get("url"), "license": h.get("license"), "duration": h.get("duration"), "query": query,
                 "fetched_at": now_iso(), "note": "CC0 1.0 public domain: no attribution required"})
     return out

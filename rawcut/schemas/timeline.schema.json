@@ -14,6 +14,11 @@
     "schema": {
       "const": "rawcut.timeline/1"
     },
+    "rights": {
+      "type": "string",
+      "enum": ["commercial", "personal"],
+      "default": "commercial"
+    },
     "project": {
       "type": "string"
     },

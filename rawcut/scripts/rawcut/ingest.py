@@ -193,13 +193,17 @@ def find_asset(ws: Workspace, project: str, inv: dict, ref: str) -> dict:
         raise StudioError(E_PATH_UNSAFE, f"path traversal rejected in asset reference: {ref!r}")
     from .paths import MISC, REF
     bases = [ws.rel(r) for r, _r, _s in _roots(ws, project)] + [MISC, REF]
+    # Content hashes merge duplicates. Preserve the requested alias for licensing and rendering.
+    def at_path(asset, path):
+        return asset if path == asset["path"] else dict(asset, path=path, name=Path(path).name)
+
     hits = []
     for a in inv["assets"]:
         for p in a["paths"]:
             if p == ref_norm:
-                return a
+                return at_path(a, p)
             if any(p == f"{b}/{ref_norm}" for b in bases):
-                hits.append(a)
+                hits.append(at_path(a, p))
     uniq = {a["id"]: a for a in hits}
     if len(uniq) == 1:
         return next(iter(uniq.values()))
@@ -207,7 +211,7 @@ def find_asset(ws: Workspace, project: str, inv: dict, ref: str) -> dict:
         raise StudioError(E_PROJECT_AMBIGUOUS, f"asset reference {ref!r} is ambiguous",
                           "use the workspace-relative path or asset id", {"candidates": [a["path"] for a in uniq.values()]})
     # suffix match on file name as last resort (unique only)
-    name_hits = [a for a in inv["assets"] if any(p.endswith("/" + ref_norm) for p in a["paths"])]
+    name_hits = [at_path(a, p) for a in inv["assets"] for p in a["paths"] if p.endswith("/" + ref_norm)]
     if len(name_hits) == 1:
         return name_hits[0]
     raise StudioError(E_MISSING_MEDIA, f"asset not found in inventory: {ref!r}",

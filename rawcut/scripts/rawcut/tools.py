@@ -218,6 +218,12 @@ def capability_report(tested: dict | None = None) -> dict:
     add("deepfilternet", "audio", _df is not None, "0.5.6" if _df else None, ["ai_speech_denoise"],
         limitations=["MIT OR Apache-2.0; local only"] + ([] if _df else ["not installed: run setup.sh --denoise"]),
         use="AI noise removal for recorded voiceovers (auto when noisy)")
+    key_present = bool(os.environ.get("PIXABAY_API_KEY", "").strip())
+    add("pixabay", "stock", key_present, features=["video", "image", "contact_sheet"], local=False,
+        limitations=([] if key_present else ["set PIXABAY_API_KEY"]) +
+                    ([] if tested.get("pixabay") else ["live API untested"]),
+        use="Pixabay stock search and local downloads")
+    caps["pixabay"].update(key_present=key_present, live_api_tested=bool(tested.get("pixabay")))
     add("blender", "3d_vfx", shutil.which("blender") is not None, None,
         limitations=["not installed" if not shutil.which("blender") else "adapter not exercised"],
         use="3D titles / particles (optional)")

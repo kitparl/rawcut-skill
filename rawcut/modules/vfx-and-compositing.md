@@ -14,9 +14,9 @@ closest honest alternative (e.g. a callout with a fixed target, a speed ramp ins
 (two people at frame edges), say so and pick: split_top/split_bottom overlays, blur_fill, or a cut between them.
 
 ## Missing assets  {#missing-assets}
-Order of preference: 1) reuse authorized project footage/stills (freeze, punch-in, crop) · 2) procedural
-graphics/typography (built in) · 3) licensed stock the user provides (`03_MISC_ASSETS/Stock_Assets`, record
-license) · 4) generation through a user-authorized adapter (none configured by default; `adapters/generation/`).
+Use authorized project media and licensed local stock first. For real cutaways follow
+[automatic Pixabay selection](../workflows/edit.md#automatic-stock). Fall back to procedural graphics or
+typography when no shot fits. Generation requires a user-authorized adapter.
 Write a shot spec first (purpose, composition, action, duration, aspect, style continuity, exclusions).
 Placeholder narration: `$R tts` (macOS `say`, robotic) — always disclosed as synthetic, replaced before
 publishing. No voice or likeness cloning without explicit permission from the person.

@@ -252,12 +252,17 @@ def cmd_review(args):
     lines = [f"technical_pass={qc['technical_pass']}  ({qc['file']})"]
     for c in qc["checks"]:
         if c["status"] != "pass":
-            lines.append(f"  FAIL [{c['severity']}] {c['id']} {c['name']}: measured={json.dumps(c['measured'], ensure_ascii=False)[:160]} expected={c['expected']}")
+            lines.append(f"  {c['status'].upper()} [{c['severity']}] {c['id']} {c['name']}: measured={json.dumps(c['measured'], ensure_ascii=False)[:160]} expected={c['expected']}")
     m = qc["measured_audio"]
     lines.append(f"  audio: {m.get('integrated_lufs')} LUFS, TP {m.get('true_peak_dbfs')} dBTP, LRA {m.get('lra_lu')}")
     pk = qc["review_packet"]
     lines.append("  review images (LOOK at these before scoring):")
-    lines += [f"    {k}: {v}" for k, v in pk.items() if k != "dir"]
+    lines += [f"    {k}: {v}" for k, v in pk.items() if k not in ("dir", "stock_shots")]
+    if pk.get("stock_shots"):
+        lines.append(f"  Pixabay shots: {pk['stock_shots']}")
+        for shot in read_json(ws.abs(pk["stock_shots"])):
+            lines.append(f"    shot {shot['number']} · {shot['query'] or 'direct lookup'} · "
+                         f"ID {shot['id']} · {shot['why'] or 'no note'}")
     lines.append("next: write a review YAML (templates/delivery/review_template.yaml) and run review --record <file>")
     _out(args, qc, "\n".join(lines))
 
@@ -510,6 +515,38 @@ def cmd_voice(args):
     _out(args, r, "\n".join(lines))
 
 
+def cmd_stock(args):
+    from .stock import pixabay
+    from .ingest import ingest, find_asset
+    ws = _ws(args)
+    projects = ws.list_projects()
+    project = _proj(ws, args) if args.project else (projects[0] if len(projects) == 1 else None)
+    if args.action == "search":
+        r = pixabay.search(ws, args.query, project=project, kind=args.type, orientation=args.orientation,
+                           min_duration=args.min_duration, min_width=args.min_width,
+                           min_height=args.min_height, per_page=args.per_page)
+        lines = [f"Pixabay · {r['count']} results"]
+        for c in r["candidates"]:
+            duration = f"{c['duration']}s" if args.type == "video" else "still"
+            lines.append(f"  #{c['number']} ID {c['id']} {duration} {c['width']}x{c['height']} "
+                         f"{c['orientation']} · {c['tags']} · {c['pageURL']}")
+        if r["contact_sheet"]:
+            lines.append(f"contact sheet: {r['contact_sheet']}")
+        return _out(args, r, "\n".join(lines))
+    path = pixabay.fetch(ws, args.query, project=project, kind=args.type)
+    rel = ws.rel(path)
+    if project:
+        asset = find_asset(ws, project, ingest(ws, project), rel)
+        if asset["status"] != "ok":
+            raise StudioError("E_MEDIA_DECODE", "Pixabay asset could not be probed", details=asset.get("error"))
+    else:
+        # Shared, unscoped download. Each build ingests shared roots without touching other projects.
+        from .probe import probe
+        probe(path)
+    _out(args, {"source": "pixabay", "path": rel, "provenance": rel + ".provenance.json"},
+         f"Pixabay {args.type} saved: {rel} (provenance next to it)")
+
+
 def cmd_sound(args):
     ws = _ws(args)
     if args.action == "list":
@@ -519,7 +556,7 @@ def cmd_sound(args):
                     "(all synthesized by rawcut: no third-party license)")
     from .sound.freesound import fetch
     p = fetch(ws, " ".join(args.query), max_duration=args.max_duration)
-    _out(args, {"path": ws.rel(p)}, f"CC0 sound saved: {ws.rel(p)} (provenance next to it)")
+    _out(args, {"path": ws.rel(p)}, f"CC0 sound (non-commercial API) saved: {ws.rel(p)} (provenance next to it)")
 
 
 def cmd_learn(args):
@@ -716,6 +753,17 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--approve", type=int, action="append", help="cut this repeated line (#)")
     p.add_argument("--reject", type=int, action="append", help="keep this repeated line (#)")
     p.add_argument("--restore", type=int, action="append", help="undo an automatic cut (#)")
+    p = P("stock", cmd_stock, "search Pixabay or fetch a selected id", project=False)
+    p.add_argument("action", choices=["search", "fetch"])
+    p.add_argument("query", help="search phrase or numeric Pixabay id")
+    p.add_argument("--project", "-p", help="use this project's output size and inventory")
+    p.add_argument("--type", choices=["video", "image"], default="video")
+    p.add_argument("--orientation", choices=["vertical", "horizontal", "any"])
+    p.add_argument("--min-duration", type=float, default=0)
+    p.add_argument("--min-width", type=int, default=0)
+    p.add_argument("--min-height", type=int, default=0)
+    p.add_argument("--per-page", type=int, default=12)
+    p.add_argument("--json", action="store_true", default=argparse.SUPPRESS)
     p = P("sound", cmd_sound, "list built-in synthesized sounds, or fetch a CC0 sound from Freesound", project=False)
     p.add_argument("action", choices=["list", "fetch"])
     p.add_argument("query", nargs="*")

@@ -8,6 +8,9 @@
 """
 from __future__ import annotations
 
+from contextlib import contextmanager
+from contextvars import ContextVar
+
 import math
 import unicodedata
 from dataclasses import dataclass, field, replace
@@ -299,7 +302,23 @@ def _pad_for(style: TextStyle) -> int:
     return pad
 
 
+_drawn_fonts: ContextVar[set | None] = ContextVar("drawn_fonts", default=None)
+
+
+@contextmanager
+def record_fonts(paths: set):
+    """Collect actual rasterized faces, including per-cluster fallbacks, for this render only."""
+    token = _drawn_fonts.set(paths)
+    try:
+        yield
+    finally:
+        _drawn_fonts.reset(token)
+
+
 def _draw_run(draw: ImageDraw.ImageDraw, sh: Shaper, run: Run, x: float, baseline: float, color, style: TextStyle):
+    paths = _drawn_fonts.get()
+    if paths is not None:
+        paths.add(run.face.path)
     f = sh.font(run.family, run.deva)
     kw = {}
     if style.stroke:

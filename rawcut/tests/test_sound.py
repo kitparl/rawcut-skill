@@ -102,6 +102,7 @@ def test_fetch_cc0_only(ws, monkeypatch):
     p = fetch(ws, "train horn")
     assert p.name.startswith("2_") and p.parent == ws.root / "03_MISC_ASSETS" / "SFX" / "_cc0"
     prov = json.loads(p.with_suffix(".provenance.json").read_text())
+    assert prov["api_terms"] == "non-commercial"
     assert prov["license"] == CC0 and prov["author"] == "b" and prov["query"] == "train horn"
     assert 'license:"Creative Commons 0"' in seen[0].replace("%22", '"').replace("%3A", ":").replace("+", " ")
     assert not any("1.mp3" in u for u in seen)

@@ -9,7 +9,9 @@ current platform guidance for client work instead of treating them as permanent 
 $R deliver -p P --version N [--graphics-layer] [--no-editable] [--force]
 ```
 Requires `technical_pass` (or `--force` with a reason you state to the user). Produces:
-- `Final/P_vNNN_<ratio>.mp4` (never overwritten; identical content is a no-op)
+- `Final/vNNN/P_vNNN_<ratio>.mp4` (never overwritten; identical content is a no-op)
+- The same `Final/vNNN/` folder includes `License_Report.json`, `Credits.txt` (required credits first) and
+  `Asset_Sources.csv`. Check unknowns and third-party restrictions before publication.
 - `Captions/P_vNNN_<lang>.srt|.vtt` — accessible captions (not shortened on-screen text)
 - `Editable_Project/` — canonical `timeline_vNNN.json`, `plan_vNNN.yaml`, `.otio` (re-read & verified),
   CMX3600 `.edl` (V1 cuts), optional `*_graphics_alpha.mov` (ProRes 4444 with alpha: drop on the top track of

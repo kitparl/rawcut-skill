@@ -46,6 +46,9 @@ Every pack has a Devanagari face (Poppins / Noto Serif Devanagari / Baloo 2); QC
    - Data components (`counter`, `bar_chart`, `line_chart`, `social_card`) need `source:` or `illustrative: true`
      (shows an ILLUSTRATIVE label). Never fake real-company numbers or quotes.
    - No third-party logos by default: generic glyphs + the brand's name in text.
+   - For real cutaways, follow [automatic stock](edit.md#automatic-stock). Use top-level `overlays` with
+     `at: "word:…"`. Leave space for the captions and series frame underneath. Inspect the composite and
+     list numbered choices at review. Keep the scene kit when a cutaway would obscure the explanation.
 6. `$R build -p P --plan plans/draft.yaml` → errors name the element and the word (ambiguous words list every
    occurrence with its time).
 7. `$R render -p P --preview` → `$R review -p P` → **look at the events sheet** (X01–X06 cover safe area, text size,
@@ -76,8 +79,9 @@ Every build adds sounds timed to the picture — no extra plan lines:
 - Chat control: "sounds band karo" → `sound: {ui: false, ambience: false, bed: false}`; "music mat daalo" →
   `bed: false`; "thoda kam" → `level: -2`; one element → `sfx: off` or `sfx: <name>` (`rawcut sound list`).
 - All sounds are synthesized by rawcut (original, no license). A specific real sound (train horn, temple bell):
-  `rawcut sound fetch "train horn"` — Freesound **CC0 only**, needs `FREESOUND_API_KEY`; place the saved file with
-  a plan `audio.sfx` line (`at:` seconds). Claude cannot listen: tell the user to audition the mix.
+  use licensed local audio for commercial work. For explicit personal use, `rawcut sound fetch "train horn"`
+  uses the non-commercial Freesound API (`FREESOUND_API_KEY`, CC0 sounds only). T16 blocks these downloads
+  for commercial projects. Ask the user to audition the mix.
 
 ## Custom components (when the kit has no fit)
 Write `remotion/src/custom/<Project>/<Name>.tsx` with a **default export** following the element contract

@@ -8,6 +8,11 @@
     "schema": {
       "const": "rawcut.plan/1"
     },
+    "rights": {
+      "type": "string",
+      "enum": ["commercial", "personal"],
+      "default": "commercial"
+    },
     "project": {
       "type": "string"
     },

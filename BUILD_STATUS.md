@@ -1,10 +1,12 @@
-# BUILD_STATUS — rawcut 0.4.0 (2026-12-17)
+# BUILD_STATUS — rawcut 0.6.0 (2026-12-17)
 
 Environment: macOS 27.0.1 arm64 (M1 Pro, 16 GB), ffmpeg 9.1 (Homebrew ffmpeg-full, keg-only), Python 3.12.16
 venv (uv), Pillow 13 + raqm 0.11/HarfBuzz 14.5 (via Homebrew fribidi), OpenCV 4.14, faster-whisper 1.2.1,
 OpenTimelineIO 0.18.1. Skill installed: `~/.claude/skills/rawcut → rawcut/` (symlink).
 
-**Test evidence:** `rawcut/bin/rawcut-test` → **104 passed** (unit + integration + ASR + Remotion), ~4 min.
+**Test evidence:** `rawcut/bin/rawcut-test` → **251 passed, 2 skipped** (unit + integration + ASR + Remotion), 6 min 19 s.
+The baseline on main had 217 passes and 1 skip. This run skipped live Pixabay (no `PIXABAY_API_KEY`)
+and DeepFilterNet (optional binary absent).
 Adapters exercised by tests are recorded in `rawcut/tests/last_run.json` and shown by `doctor`.
 
 ## Status matrix
@@ -21,7 +23,7 @@ Adapters exercised by tests are recorded in `rawcut/tests/last_run.json` and sho
 | Render: cached segments, xfade, PiP alpha, punch-in/pan, blur-fill, speed, stabilization, HDR tonemap | ✅ tested (stabilize/HDR/ramp: code paths run, not fixture-tested) | real MP4s; cache reuse asserted |
 | Motion graphics engine (16 components, 6 type systems), Devanagari/Hinglish | ✅ tested | Hindi typography film; G01 no tofu; visual review of frames |
 | Audio: buses, cleanup, sidechain ducking, two-pass loudness | ✅ tested | −14.0±1 LUFS, TP ≤ −0.5 dBTP asserted; determinism test ×5 |
-| QC (23 checks) + review packets + rubric recording | ✅ tested | QC caught 9 real defects during the build (see CHANGELOG) |
+| QC (24 checks) + review packets + rubric recording | ✅ tested | QC caught 9 real defects during the build (see CHANGELOG) |
 | Revisions, immutable versions, approval locking, diffs | ✅ tested | v1 preserved, parent/diff asserted, read-only after approve |
 | Delivery: Final, SRT/VTT, OTIO (roundtrip), EDL, ProRes 4444 graphics layer, manifest | ✅ tested (OTIO/EDL import into an NLE: **unverified**) | |
 | Learning: scoped records, promotion, counterexamples, rollback, reset, stats | ✅ tested | lifecycle test; stats from recorded events |
@@ -34,6 +36,9 @@ Adapters exercised by tests are recorded in `rawcut/tests/last_run.json` and sho
 | AI denoise (DeepFilterNet 0.5.6) | ⏸ code + auto-decision tested; binary **not yet installed** (`setup.sh --denoise`) | noise measurement + missing-binary warning tested; quality test skips until installed |
 | Scene kit (weather / mover / crowd / place) + custom components | ✅ tested | gallery renders + visual review both themes; custom component registered and rendered |
 | Automatic sound design (UI, ambience, mood bed; synthesized, license-free) | ✅ tested (measured, **not listened to**) | cue frames, spans, collapse, overrides; voice dominance ≤ 1.5 LU (mutation-checked); loop seams; determinism |
+| Pixabay stock search and fetch | ✅ tested with stubbed API, **live API untested** (needs PIXABAY_API_KEY) | SafeSearch, 24 h cache, 429 retry, thumbnail PNG, rendition choice, atomic download, no key persisted, real video overlay at a spoken word |
+| Per-version license manifest, credits and sources CSV | ✅ tested | local tables, provenance, generated sounds, own media, bundled resources, actual motion text faces, two deliveries with isolated reports |
+| T16 commercial rights | ✅ tested | pass, unknown warning, restricted and Freesound failure, explicit personal plan |
 | Freesound CC0 fetch | ✅ tested with stubbed API; **live API untested** (needs FREESOUND_API_KEY) | CC0-only filter + re-check, provenance, key never written |
 | Blender adapter | ⏸ optional, not installed | documented upgrade path |
 | DaVinci Resolve API | ⛔ blocked | needs Resolve Studio running |

@@ -94,6 +94,26 @@ def _check(cid: str, name: str, bad: list, severity: str, expected=None, measure
             "measured": bad or measured_ok, "expected": expected, "evidence": None}
 
 
+def glyph_issues(props: dict) -> tuple[set, set]:
+    """Share the system emoji fallback detection with the license manifest."""
+    els = [e for scene in props.get("scenes", []) for e in scene.get("elements", [])]
+    theme, pack = props.get("theme", "neon-hud"), props.get("typePack")
+    cmaps = {"text": _cmap(theme, pack), "mono": _cmap(theme, pack, "mono")}
+    texts = [("mono" if e["type"] in MONO_TYPES else "text", s) for e in els for s in _strings(e.get("props"))]
+    texts += [("text", s["title"]) for s in props["scenes"] if s.get("title")]
+    texts += [("text", w["text"]) for c in props.get("captions", []) for w in c["words"]]
+    ser = props.get("series") or {}
+    texts += [("mono", str(ser.get("name", ""))), ("mono", str(ser.get("handle", "")))]   # SeriesFrame is mono
+    missing, emoji = set(), set()
+    for role, t in texts:
+        cmap = cmaps[role]
+        for ch in t:
+            if ch.isspace() or ord(ch) in cmap or unicodedata.category(ch) in ("Mn", "Me", "Cf"):
+                continue
+            (emoji if unicodedata.category(ch) == "So" else missing).add(ch)
+    return missing, emoji
+
+
 def explainer_checks(props: dict, cfg: dict) -> list[dict]:
     W, H, fps = props["width"], props["height"], float(props["fps"])
     safe = props.get("safe") or {"x": 0.06, "y": 0.11, "w": 0.81, "h": 0.68}
@@ -118,20 +138,7 @@ def explainer_checks(props: dict, cfg: dict) -> list[dict]:
             holds.append({"id": e["id"], "words": n, "on_screen_s": round(have, 2), "needs_s": round(need, 2)})
     overlap = [{"id": e["id"], "box": e["box"]} for e in els if band and _intersects(e["box"], band)]
 
-    theme, pack = props.get("theme", "neon-hud"), props.get("typePack")
-    cmaps = {"text": _cmap(theme, pack), "mono": _cmap(theme, pack, "mono")}
-    texts = [("mono" if e["type"] in MONO_TYPES else "text", s) for e in els for s in _strings(e.get("props"))]
-    texts += [("text", s["title"]) for s in props["scenes"] if s.get("title")]
-    texts += [("text", w["text"]) for c in props.get("captions", []) for w in c["words"]]
-    ser = props.get("series") or {}
-    texts += [("mono", str(ser.get("name", ""))), ("mono", str(ser.get("handle", "")))]   # SeriesFrame is mono
-    missing, emoji = set(), set()
-    for role, t in texts:
-        cmap = cmaps[role]
-        for ch in t:
-            if ch.isspace() or ord(ch) in cmap or unicodedata.category(ch) in ("Mn", "Me", "Cf"):
-                continue
-            (emoji if unicodedata.category(ch) == "So" else missing).add(ch)
+    missing, emoji = glyph_issues(props)
     checks = [
         _check("X01", "elements inside platform safe area", outside, "major", safe),
         _check("X02", "primary text readable on phone", small, "minor", f">= {min_px:.0f}px"),

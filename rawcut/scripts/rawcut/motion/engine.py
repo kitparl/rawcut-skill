@@ -12,6 +12,7 @@ from ..jsonio import read_yaml
 from ..paths import SKILL_DIR
 from . import fonts as fontmod
 from .components import REGISTRY, Ctx
+from .text import record_fonts
 
 
 def load_type_system(name: str | None, overrides: dict | None = None) -> dict:
@@ -39,6 +40,7 @@ class GraphicsEngine:
         self.ctx = Ctx(W, H, self.ts, safe, scale=scale, subpixel=subpixel, asset_resolver=asset_resolver,
                        typo_cfg=typo_cfg)
         self.components = []
+        self.font_paths: set[str] = set()
         self.errors: list[dict] = []
         video = timeline["tracks"].get("video", [])
         specs = list(timeline["tracks"].get("graphics", []))
@@ -64,7 +66,8 @@ class GraphicsEngine:
             over = any(v["type"] == "video" and v["tl_in"] <= s["tl_in"] < v["tl_out"] for v in video)
             spec = {"id": s.get("id"), "start": start, "end": end, "props": s.get("props") or {}, "over_footage": over}
             try:
-                self.components.append(cls(spec, self.ctx))
+                with record_fonts(self.font_paths):
+                    self.components.append(cls(spec, self.ctx))
             except StudioError:
                 raise
             except Exception as e:  # report component build errors with context, don't crash silently
@@ -86,14 +89,15 @@ class GraphicsEngine:
         if not act:
             return None
         fr = Image.new("RGBA", (self.W, self.H), (0, 0, 0, 0))
-        for c in act:
-            c.draw(fr, t)
+        with record_fonts(self.font_paths):
+            for c in act:
+                c.draw(fr, t)
         return fr
 
     def report(self) -> dict:
         return {"type_system": self.ts.get("name"), "safe_area_px": [round(v, 1) for v in self.ctx.safe],
                 "frame": [self.W, self.H], "components": [c.report() for c in self.components],
-                "errors": self.errors, "fonts_warnings": fontmod.registry().warnings}
+                "errors": self.errors, "font_paths": sorted(self.font_paths), "fonts_warnings": fontmod.registry().warnings}
 
     def render_to(self, write, total_frames: int, progress=None) -> dict:
         blank = bytes(self.W * self.H * 4)

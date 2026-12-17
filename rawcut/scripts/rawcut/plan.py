@@ -148,12 +148,13 @@ class Compiler:
         if total <= 0:
             raise StudioError(E_VALIDATION, "plan produces an empty timeline", "add at least one video/image/color item")
         self.anchors = {c["id"]: (T.frames_to_sec(c["tl_in"], fps), T.frames_to_sec(c["tl_out"], fps)) for c in video}
-        overlays = self._compile_overlays(plan.get("overlays") or [], total, audio)
         graphics = self._compile_graphics(plan.get("graphics") or [], total)
         plan_audio = dict(plan.get("audio") or {})
         for role, extra in (getattr(self, "_explainer_audio", None) or {}).items():
             plan_audio[role] = list(plan_audio.get(role) or []) + extra
-        audio += self._compile_audio(plan_audio, total)
+        extra_audio = self._compile_audio(plan_audio, total)
+        overlays = self._compile_overlays(plan.get("overlays") or [], total, audio, extra_audio)
+        audio += extra_audio
         tl = {
             "schema": T.SCHEMA, "project": self.project, "version": version, "parent_version": parent_version,
             "created": now_iso(), "title": plan.get("title"), "intent": plan.get("intent"),
@@ -161,7 +162,7 @@ class Compiler:
                        "sample_rate": self.cfg["audio"]["sample_rate"], "pix_fmt": "yuv420p", "color": "bt709",
                        "background": style.get("background", self.cfg["render"]["background"]),
                        "label": prof.get("label")},
-            "style": style,
+            "style": style, "rights": plan.get("rights", "commercial"),
             "tracks": {"video": video, "overlay": overlays, "graphics": graphics, "audio": audio},
             "captions": None,
             "audio_settings": self._audio_settings(plan.get("audio") or {}),
@@ -182,6 +183,10 @@ class Compiler:
         if out.get("max_duration") and dur_s > float(out["max_duration"]) + 1e-6:
             raise StudioError(E_VALIDATION, f"duration {dur_s:.2f}s exceeds max_duration {out['max_duration']}s",
                               "trim the plan")
+        from .stock import shots
+        selected = shots(self.ws, tl)
+        if selected:
+            tl["provenance"]["stock_shots"] = selected
         res = T.validate(tl, self.inv, strict=True)
         tl["validation"] = {"errors": res["errors"], "warnings": res["warnings"] + self.warnings}
         return tl
@@ -373,12 +378,42 @@ class Compiler:
             L["h"] = L["w"] * self.W * v["display_height"] / v["display_width"] / self.H
         return L
 
-    def _compile_overlays(self, items: list, total: int, audio: list) -> list:
+    def _spoken_words(self, tracks):
+        """Map corrected transcript words through source trims, clip speed and timeline offsets."""
+        from dataclasses import replace
+        from .explainer.words import word_list
+        from .transcribe import load_transcript
+        words = []
+        transcripts = {}
+        for a in tracks:
+            if a["role"] not in ("dialogue", "voiceover"):
+                continue
+            aid = a["asset_id"]
+            if aid not in transcripts:
+                transcripts[aid] = (word_list(self.ws, self.project, aid)
+                                    if load_transcript(self.ws, self.project, aid) else [])
+            start, end = T.from_us(a["src_in_us"]), T.from_us(a["src_out_us"])
+            at = T.frames_to_sec(a["tl_in"], self.fps)
+            for w in transcripts[aid]:
+                if start <= w.start < end:
+                    words.append(replace(w, start=at + (w.start - start) / a["speed"],
+                                         end=at + (w.end - start) / a["speed"]))
+        return sorted(words, key=lambda w: w.start)
+
+    def _compile_overlays(self, items: list, total: int, audio: list, extra_audio: list) -> list:
         fps = self.fps
         out = []
+        words = None
+        dialogue = audio + extra_audio
         for i, it in enumerate(items):
             a = self.asset(it["asset"])
-            at = T.sec_to_frames(self.t(it["at"], f"overlays[{i}].at"), fps)
+            if str(it["at"]).startswith("word:"):
+                from .explainer.anchors import resolve
+                if words is None:
+                    words = self._spoken_words(dialogue)
+                at = resolve(it["at"], words=words, fps=fps, known={})
+            else:
+                at = T.sec_to_frames(self.t(it["at"], f"overlays[{i}].at"), fps)
             c = {"type": a["kind"] if a["kind"] in ("video", "image") else "video", "asset_id": a["id"],
                  "path": a["path"], "fit": it.get("fit", "fill"), "grade": it.get("grade"),
                  "layout": self._layout(it.get("layout", "full"), a), "radius": float(it.get("radius", 0.0)),
@@ -645,7 +680,8 @@ class Compiler:
             if tl_cues[k]["start_frame"] < tl_cues[k - 1]["end_frame"]:
                 tl_cues[k - 1]["end_frame"] = tl_cues[k]["start_frame"]
         tl_cues = [c for c in tl_cues if c["end_frame"] > c["start_frame"]]
-        return {"language": lang, "source": source, "burn_in": bool(cap.get("burn_in", True)),
+        return {"language": lang, "source": source, "path": self.ws.rel(p) if source == "file" else None,
+                "burn_in": bool(cap.get("burn_in", True)),
                 "style": cap.get("style"), "props": {k: cap[k] for k in ("position", "word_highlight", "size",
                                                                           "highlight", "min_confidence") if k in cap},
                 "cues": tl_cues, "warnings": warns,

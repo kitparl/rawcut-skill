@@ -10,7 +10,7 @@ import re
 from fractions import Fraction
 from pathlib import Path
 
-from . import proc, tools
+from . import licenses, proc, tools
 from . import timeline as T
 from .analyze import contact_sheet, fmt_tc, waveform_png
 from .audio import measure
@@ -77,6 +77,15 @@ def _is_dark(bg) -> bool:
         return max(0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2] for c in cols) < 40
     except Exception:
         return False
+
+
+def check_rights(ck: Checks, report: dict) -> None:
+    findings = licenses.issues(report)
+    personal = report["rights"] == "personal"
+    failed = findings["non_commercial"] and not personal
+    status = "fail" if failed else "warn" if findings["unknown"] and not personal else "pass"
+    ck.add("T16", "asset licensing", status, "major" if failed else "minor", findings,
+           report["rights"], "commercial use includes API terms, even for CC0")
 
 
 def technical_qc(ws, project: str, tl: dict, out: Path, render_report: dict | None, cfg: dict,
@@ -186,6 +195,7 @@ def technical_qc(ws, project: str, tl: dict, out: Path, render_report: dict | No
     sync_ok = a_dur is not None and abs(a_dur - dur) <= 0.05
     ck.add("T15", "audio/video stream lengths match", "pass" if sync_ok else "fail", "major", a_dur, round(dur, 3),
            "dialogue sync is by construction (same source range per linked clip)")
+    check_rights(ck, licenses.manifest(ws, tl, render_report))
     # graphics / typography
     g = (render_report or {}).get("graphics") or {}
     missing, outside, small, holds, comp_warn = [], [], [], [], []
@@ -274,12 +284,16 @@ def review_packet(ws, project: str, tl: dict, out: Path, version: int, *, frames
             tiles.append(Image.open(p).convert("RGB"))
             labels.append(fmt_tc(t))
     res: dict = {"dir": ws.rel(rdir)}
+    shots = tl.get("provenance", {}).get("stock_shots", [])
+    if shots:
+        write_json(rdir / "stock_shots.json", shots)
+        res["stock_shots"] = ws.rel(rdir / "stock_shots.json")
     if tiles:
         res["overview"] = ws.rel(contact_sheet(tiles, labels, rdir / "overview.jpg", cols=8 if vertical else 6,
                                                tile_h=th // 2 if vertical else th // 2,
                                                title=f"{project} v{version:03d} — overview ({dur:.1f}s)"))
     if dense:
-        ev = []
+        ev = [(s["at"], f"shot {s['number']} Pixabay {s['id']}") for s in shots]
         for i, c in enumerate(tl["tracks"]["video"][1:], 1):
             cut = T.frames_to_sec(c["tl_in"], fps)
             tr = c.get("transition_in")
