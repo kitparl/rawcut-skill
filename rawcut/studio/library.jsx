@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from "react";
 import {
   useStudio,
+  ResultCount,
   toast,
   B,
   I,
@@ -286,36 +287,10 @@ export function Library({ bucket, p }) {
     inspect = (f) => show("file", { f });
   return (
     <>
-      <Row cls="between">
-        <h1>
-          {bucket} <small>{list.length}</small>
-        </h1>
-        <Row>
-          {assets && (
-            <B i="audio-lines" run={() => show("sound")}>
-              Sounds
-            </B>
-          )}
-          {(assets || bucket === "Media Library" || bucket === "Footage") && (
-            <B i="search" run={() => show("search")}>
-              Stock & CLIP
-            </B>
-          )}
-          {refs && name && (
-            <B run={() => act("analyze", { project: name }, "Reference analysis complete")}>
-              Analyze references
-            </B>
-          )}
-          {!exports && !versions && (
-            <B i="upload" cls="primary" run={() => upload(buckets.includes(bucket) ? bucket : "Footage")}>
-              Import
-            </B>
-          )}
-        </Row>
-      </Row>
+      <ResultCount value={list.length} />
       {refs && <p>Study style and pacing here. References are never cleared for reuse by importing them.</p>}
       {refs && p?.style && <Info data={p.style} title="Reference analysis" />}
-      <Row cls="bar">
+      <Row cls="bar libraryBar">
         <input value={q} placeholder="Search files or tags" onChange={(e) => setQ(e.target.value)} />
         {!p && (
           <Select options={[["", "All projects"], ...active.map((p) => p.name)]} value={proj} set={setProj} />
@@ -323,15 +298,39 @@ export function Library({ bucket, p }) {
         <Select options={Object.keys(checks)} value={filter} set={setFilter} />
         <Select options={[["", "All roles"], ...roles]} value={role} set={setRole} />
         <Select options={["Recent", "Name", "Duration", "Size"]} value={sort} set={setSort} />
-        {["Grid", "List", "Filmstrip"].map((v, i) => (
-          <B
-            i={["grid-2x2", "list", "film"][i]}
-            key={v}
-            t={v}
-            cls={view === v ? "active" : ""}
-            run={() => setView(v)}
-          />
-        ))}
+        <Row>
+          {["Grid", "List", "Filmstrip"].map((v, i) => (
+            <B
+              i={["grid-2x2", "list", "film"][i]}
+              key={v}
+              t={v}
+              cls={view === v ? "active" : ""}
+              run={() => setView(v)}
+            />
+          ))}
+        </Row>
+        {!exports && !versions && (
+          <Row cls="push">
+            {assets && (
+              <B i="audio-lines" run={() => show("sound")}>
+                Sounds
+              </B>
+            )}
+            {(assets || bucket === "Media Library" || bucket === "Footage") && (
+              <B i="search" run={() => show("search")}>
+                Stock & CLIP
+              </B>
+            )}
+            {refs && name && (
+              <B run={() => act("analyze", { project: name }, "Reference analysis complete")}>
+                Analyze references
+              </B>
+            )}
+            <B i="upload" cls="primary" run={() => upload(buckets.includes(bucket) ? bucket : "Footage")}>
+              Import
+            </B>
+          </Row>
+        )}
       </Row>
       {marked.length > 0 && (
         <Row cls="panel">

@@ -91,6 +91,27 @@ def custom_keys(props: dict) -> set[str]:
     return found
 
 
+def uses_webgl(props: dict) -> bool:
+    """3D elements (built in, or a custom component importing three) need a WebGL-capable headless Chrome."""
+    def walk(o):
+        if isinstance(o, dict):
+            if o.get("type") == "scene3d":
+                return True
+            return any(walk(v) for v in o.values())
+        return isinstance(o, list) and any(walk(v) for v in o)
+    if walk(props):
+        return True
+    for key in custom_keys(props):
+        f = REMOTION_DIR / "src" / "custom" / (key.removeprefix("custom:") + ".tsx")
+        if f.is_file() and "@remotion/three" in f.read_text():
+            return True
+    return False
+
+
+def _gl_args(props: dict) -> list[str]:
+    return ["--gl=angle"] if uses_webgl(props) else []
+
+
 def write_custom_index(keys: set[str] | None = None) -> list[str]:
     """(Re)generate src/custom/index.ts. Only the custom components in `keys` are imported (all when None), so a
     broken file in another project can't break this render. Paths/keys are JSON-quoted (any project name)."""
@@ -162,7 +183,7 @@ def render_video(props: dict, out: Path, *, fps: Fraction, frames: int, width: i
     with tempfile.TemporaryDirectory(prefix="rawcut_remotion_") as td:
         pf = _props_file(props, Path(td))
         args = ["render", ENTRY, "Explainer", str(out), f"--props={pf}", f"--scale={scale}",
-                f"--codec={codec}", "--log=error", "--overwrite"]
+                f"--codec={codec}", "--log=error", "--overwrite", *_gl_args(props)]
         if codec == "h264":
             args.append(f"--crf={crf}")
         if concurrency:
@@ -183,7 +204,7 @@ def render_still(props: dict, out: Path, *, frame: int, composition: str = "Expl
     with tempfile.TemporaryDirectory(prefix="rawcut_remotion_") as td:
         pf = _props_file(props, Path(td))
         _run(["still", ENTRY, composition, str(out), f"--props={pf}", f"--frame={frame}", f"--scale={scale}",
-              "--log=error", "--overwrite"], timeout)
+              "--log=error", "--overwrite", *_gl_args(props)], timeout)
     return out
 
 

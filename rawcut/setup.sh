@@ -26,6 +26,16 @@ if [ "$1" = "--vision" ]; then
   "$DIR/.venv/bin/python" scripts/install_vision.py
   exit 0
 fi
+case "$1" in
+  --voice|--upscale|--images)
+    KIND="${1#--}"
+    case "$KIND" in voice) SIZE="360 MB" ;; upscale) SIZE="3 MB" ;; images) SIZE="4.6 GB, Apple Silicon only" ;; esac
+    printf "Download the local %s model (about %s) into %s/vendor? [y/N] " "$KIND" "$SIZE" "$DIR"
+    read -r ans; [ "$ans" = "y" ] || [ "$ans" = "Y" ] || { echo "skipped"; exit 0; }
+    PYTHONPATH="$DIR/scripts" "$DIR/.venv/bin/python" scripts/install_media.py "$KIND"
+    bin/rawcut doctor || true
+    exit 0 ;;
+esac
 if [ "$1" = "--denoise" ]; then
   # DeepFilterNet standalone binary (MIT OR Apache-2.0, code + model weights), local AI speech denoise
   case "$(uname -s)-$(uname -m)" in

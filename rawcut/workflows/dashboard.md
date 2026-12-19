@@ -17,6 +17,10 @@ A running workspace wins over a new port request. Stop it first to change ports 
 
 On macOS, normal `rawcut/setup.sh` installs a symlink under `~/.local/bin`. For an existing engine, run `sh rawcut/scripts/install-preview.sh` once from the repository root. The installer leaves occupied names and shell files alone. If needed, add `export PATH="$HOME/.local/bin:$PATH"` to your own zsh configuration and open a new terminal. An existing alias or function can take precedence. The direct equivalent is `rawcut/bin/rawcut dashboard [PROJECT]`. Use `--no-open` for a terminal-only launch. To select another workspace explicitly, use `rawcut/bin/rawcut --workspace /path/to/workspace dashboard`.
 
+## Choose a theme
+
+Use the moon or sun in the top bar to switch between Light and your last dark theme. In Settings → Appearance, choose Light, Charcoal or Midnight. Changes are saved automatically in the current browser profile for this Studio address. Separate profiles can use different themes on the same workspace. New workspaces start in Light, and previously saved workspace defaults still apply until you choose a personal theme.
+
 ## Bring in footage and references
 
 1. Create a project or select an existing one. Rename the display title in Overview. Archive and restore from the project menu. Neither changes the directory name.

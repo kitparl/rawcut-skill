@@ -42,6 +42,28 @@ for v in (1,2):
     const click = (t) => page.getByRole("button", { name: t, exact: true }).first().click();
     const text = (t) => page.getByText(t, { exact: true }).first();
     await page.goto(url);
+    const expectTheme = async (view, name) => {
+      await view.locator("main").waitFor();
+      await view.locator('html[data-theme="' + name + '"]').waitFor();
+      const scheme = await view.evaluate(() => getComputedStyle(document.documentElement).colorScheme);
+      assert.equal(scheme, name === "Light" ? "light" : "dark");
+    };
+    await expectTheme(page, "Light");
+    await click("Switch to dark mode");
+    await expectTheme(page, "Charcoal");
+    await page.locator("nav").getByText("Settings", { exact: true }).click();
+    await page.getByTitle("Theme", { exact: true }).selectOption("Midnight");
+    await page.reload();
+    await expectTheme(page, "Midnight");
+    const other = await browser.newPage();
+    await other.goto(url);
+    await expectTheme(other, "Light");
+    await other.close();
+    await click("Switch to light mode");
+    await click("Switch to dark mode");
+    await expectTheme(page, "Midnight");
+    await click("Switch to light mode");
+    await page.goto(url + "#Home");
     await click("Upload footage");
     await page.locator("input[type=file]").first().setInputFiles(draft);
     await click("Import 1 files");
@@ -83,6 +105,9 @@ for v in (1,2):
       [...document.querySelectorAll("dialog video")].every((v) => v.currentTime > 0),
     );
     await click("Close");
+    await page.locator(".tabs").getByText("Versions", { exact: true }).click();
+    await page.locator(".tabs .selected small").getByText("2", { exact: true }).waitFor();
+    assert.equal(await page.locator(".content h1").count(), 0);
     for (const key of [
       "Projects",
       "Media Library",
@@ -95,8 +120,21 @@ for v in (1,2):
       "Settings",
     ]) {
       await page.locator("nav").getByText(key, { exact: true }).click();
-      await page.waitForTimeout(250);
-      assert.equal(await page.locator("main").count(), 1);
+      await page.locator("header h1").filter({ hasText: key }).waitFor();
+      assert.equal(await page.locator("main h1").count(), 1);
+      assert.equal(await page.locator(".content h2").getByText(key, { exact: true }).count(), 0);
+      if (["References", "Assets", "Media Library", "Exports"].includes(key)) {
+        const count = page.locator("header h1 small");
+        const search = page.getByPlaceholder("Search files or tags");
+        await count.waitFor();
+        const total = await count.innerText();
+        assert.match(total, /^\d+$/);
+        if (key === "Media Library") assert.ok(Number(total) > 0);
+        await search.fill("no-match-92f80");
+        assert.equal(await count.innerText(), "0");
+        await search.clear();
+        assert.equal(await count.innerText(), total);
+      }
     }
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto(url + "#Home");

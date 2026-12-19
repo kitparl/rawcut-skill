@@ -85,6 +85,15 @@ The whole picture is one cached segment: any change re-renders the full explaine
   school|factory|hospital, label}` (city = animated skyline; others = one landmark).
 Pick them from the script: if the voice says "baarish mein…", add rain; "metro station pe…", place station + train.
 
+## 3D scenes
+`scene3d` draws real 3D in its box, in the theme's colors. Use one where depth explains something or for the hook.
+- `{kind: text, text: "RACE\nCONDITION"}` extruded letters, Latin script only.
+- `{kind: phone, title, lines: [up to 4]}` a floating phone. Hindi works here.
+- `{kind: layers, items: [{label, sub, in: "word:api"}], highlight: 2}` 2 to 6 stacked slabs that arrive on their words.
+- `{kind: globe, arcs: [{from: {lat, lon}, to: {lat, lon}}], focus: {lat, lon}}` a dot globe with routes.
+It takes `state`, `in`, `out` and `slot` like any element and needs a machine that can run WebGL. Custom components may
+import `@remotion/three`. Load fonts and models from local files only.
+
 ## Sound design
 Every build adds sounds timed to the picture — no extra plan lines:
 - **UI**: title_card → boom, cards (code/chat/form/list/social/browser/phone/map/charts) → whoosh,

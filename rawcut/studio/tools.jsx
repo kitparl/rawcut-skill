@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import {
   useStudio,
+  ResultCount,
   useLoad,
   shortcuts,
   Info,
@@ -32,13 +33,17 @@ export function Jobs({ short = false }) {
   ));
 }
 export function Settings() {
-  let { data, act } = useStudio(),
+  let { data, act, theme, changeTheme } = useStudio(),
     [n, setN] = useState(0),
     health = useLoad("doctor", {}, n),
     s = data.settings;
   return (
     <>
-      <h1>Settings</h1>
+      <Title>Appearance</Title>
+      <Row>
+        <Select title="Theme" options={["Light", "Charcoal", "Midnight"]} value={theme} set={changeTheme} />
+        <small>Saved automatically for this browser profile.</small>
+      </Row>
       <Title>Workspace</Title>
       <p>
         {data.workspace} · {bytes(data.free)} free
@@ -58,7 +63,6 @@ export function Settings() {
               }}
             >
               {[
-                ["theme", "Theme", ["Charcoal", "Midnight"], "Charcoal"],
                 ["aspect", "New project aspect", Object.keys(health.profiles), "vertical"],
                 ["proxy", "Proxy long edge (px)", [480, 720, 1080], 720],
                 ["thumbnail", "Thumbnail size (px)", [320, 480, 720], 480],
@@ -139,15 +143,15 @@ export function Learning() {
   );
   return (
     <>
-      <Row cls="between">
-        <h1>Learning</h1>
+      <ResultCount value={list?.length} />
+      <Row>
         <Select
           options={["All", "candidate", "approved", "rejected", "needs_review", "retired"]}
           value={filter}
           set={setFilter}
         />
+        <p>Confirm the scope and evidence before approving a preference.</p>
       </Row>
-      <p>Confirm the scope and evidence before approving a preference.</p>
       {!list?.length && (
         <Empty>
           {rules ? "No rules in this view. Leave review feedback to propose a preference." : "Loading rules…"}
@@ -254,7 +258,6 @@ export function Analytics() {
   }
   return (
     <>
-      <h1>Analytics</h1>
       <p>Latest counts per post. Age, audience and distribution vary. Comparisons show associations only.</p>
       {!project ? (
         <Empty>Build a version to link a published video.</Empty>

@@ -244,6 +244,19 @@ def capability_report(tested: dict | None = None) -> dict:
         use="local visual search (setup.sh --vision)")
     add("pphumanseg", "computer_vision", bool(_module_version("cv2") and skill_path("vendor", "human.onnx").is_file()),
         use="speaker cutout and behind-text (setup.sh --vision)")
+    from . import capture, local_image, upscale
+    from .voice import synth
+    add("kokoro", "generation", synth.available(), "1.0" if synth.available() else None, ["hi", "en"],
+        limitations=["synthetic: always disclosed"] + ([] if synth.available() else ["not installed: run setup.sh --voice"]),
+        use="natural local narration and dubbing")
+    add("local_images", "generation", local_image.available(), None,
+        limitations=[] if local_image.available() else ["not installed: run setup.sh --images (Apple Silicon)"],
+        use="free local text-to-image (FLUX.2 klein 4B)")
+    add("upscaler", "computer_vision", upscale.model_path().is_file() and bool(_module_version("onnxruntime")), None,
+        limitations=[] if upscale.model_path().is_file() else ["not installed: run setup.sh --upscale"],
+        use="AI upscaling of stills and short clips")
+    add("page_capture", "capture", capture.available(), None,
+        limitations=[] if capture.available() else ["needs setup.sh --remotion"], use="product-demo recordings of web pages")
     for name, group, key, use in (
         ("pexels", "stock", "PEXELS_API_KEY", "Pexels photos and videos"),
         ("youtube", "analytics", "YOUTUBE_API_KEY", "YouTube video statistics"),

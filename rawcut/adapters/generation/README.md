@@ -21,4 +21,4 @@ Only add `--execute` to authorize one inference. Rawcut requests a fresh, comple
 
 This local limit applies to quoted costs for this project. Provider billing is authoritative. Set a provider-side cap for any strict account-wide limit. Inspect the image and licensing before editing. The adjacent sidecar records the model, parameters, estimate and synthetic origin. Delivery lists generated assets with unresolved commercial rights pending review.
 
-Video generation and voice cloning are outside this adapter. For local placeholder speech use `bin/rawcut tts` on macOS and disclose it as synthetic.
+Video generation and voice cloning are outside this adapter. [Local narration and images](../../workflows/studio.md#narration-and-dubbing) need no key or budget. Disclose both as synthetic.

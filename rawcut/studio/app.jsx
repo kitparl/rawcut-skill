@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect, useLayoutEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import { createRoot } from "react-dom/client";
 import {
@@ -12,6 +12,7 @@ import {
   I,
   B,
   Row,
+  ResultCount,
   Title,
   Thumb,
   Empty,
@@ -53,9 +54,13 @@ const tabs = [
 ];
 const busy = (x) => ["queued", "running"].includes(x.status);
 const byDate = (a, b) => b.updated - a.updated;
+const themeKey = "rawcut.theme";
+const darkKey = "rawcut.lastDarkTheme";
 function App() {
   let [route, setRoute] = useState(readRoute),
+    [countTarget, setCountTarget] = useState(null),
     [data, setData] = useState(),
+    [preference, setPreference] = useState(() => localStorage.getItem(themeKey)),
     [error, setError] = useState(""),
     [modal, setModal] = useState(),
     [jobs, setJobs] = useState([]),
@@ -132,12 +137,24 @@ function App() {
       localStorage.recent = JSON.stringify(next);
     }
   }, [project?.name]);
+  const theme = preference || data?.settings.theme || "Light";
+  function changeTheme(next) {
+    if (next === "Light" && theme !== "Light") localStorage.setItem(darkKey, theme);
+    localStorage.setItem(themeKey, next);
+    setPreference(next);
+  }
   useEffect(() => {
-    document.body.className =
-      (small ? "collapsed " : "") +
-      (immersive ? "immersive " : "") +
-      (data?.settings.theme === "Midnight" ? "midnight" : "");
-  }, [small, immersive, data?.settings.theme]);
+    const sync = (event) => {
+      if (event.key === themeKey || event.key === null) setPreference(event.newValue);
+    };
+    window.addEventListener("storage", sync);
+    return () => window.removeEventListener("storage", sync);
+  }, []);
+  useLayoutEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    document.body.classList.toggle("collapsed", small);
+    document.body.classList.toggle("immersive", immersive);
+  }, [small, immersive, theme]);
   if (!data)
     return (
       <div className="init">
@@ -184,6 +201,9 @@ function App() {
       ["Workspace in Finder", "folder-open", () => act("workspace")],
     ];
   const value = {
+    countTarget,
+    theme,
+    changeTheme,
     route,
     data,
     projects,
@@ -208,7 +228,7 @@ function App() {
   };
   let body =
     project && section === "project" ? (
-      <Project p={project} tab={tab} id={id} key={name + tab} />
+      <Project p={project} tab={tab} id={id} key={name + tab} setCountTarget={setCountTarget} />
     ) : section === "Projects" ? (
       <Projects />
     ) : section === "Home" ? (
@@ -301,19 +321,36 @@ function App() {
                 setSmall(!small);
               }}
             />
-            <div className="crumb">
-              <B run={() => nav(context)}>{context}</B>
-              {project && (
+            <h1 className="crumb">
+              {project ? (
                 <>
+                  <B run={() => nav(context)}>{context}</B>
                   <I n="chevron-right" />
-                  <b>{project.name}</b>
+                  <b title={project.name}>{project.intake.title || project.name}</b>
+                </>
+              ) : (
+                <>
+                  {context}
+                  <small ref={setCountTarget} />
                 </>
               )}
-            </div>
+            </h1>
             <B cls="search" i="search" t="Global search" run={() => show("palette")}>
               <span>Search workspace</span>
               <kbd>⌘ K</kbd>
             </B>
+            {section === "Home" && (
+              <B cls="primary" i="plus" t="Create project" run={() => show("new")}>
+                <span>Create project</span>
+              </B>
+            )}
+            <B
+              i={theme === "Light" ? "moon" : "sun"}
+              t={theme === "Light" ? "Switch to dark mode" : "Switch to light mode"}
+              run={() =>
+                changeTheme(theme === "Light" ? localStorage.getItem(darkKey) || "Charcoal" : "Light")
+              }
+            />
             <B i="activity" cls={running.length ? "active" : ""} t="Processing jobs" run={() => show("jobs")}>
               {running.length || ""}
             </B>
@@ -357,7 +394,7 @@ function Brand() {
     <div className="brand">
       <svg width="31" height="31" viewBox="0 0 32 32">
         <path fill="currentColor" d="M1 27 11 5h7L8 27zm10 0L21 5h9L20 27z" />
-        <path fill="#151617" d="m19 12 6 4-9 4z" />
+        <path fill="var(--side)" d="m19 12 6 4-9 4z" />
       </svg>
       <span>
         Rawcut <em>Studio</em>
@@ -539,12 +576,7 @@ function Projects() {
     );
   return (
     <>
-      <Row cls="between">
-        <h1>Projects</h1>
-        <B cls="primary" i="plus" run={() => show("new")}>
-          Create project
-        </B>
-      </Row>
+      <ResultCount value={list.length} />
       <Row cls="bar">
         <input placeholder="Search projects" value={q} onChange={(e) => setQ(e.target.value)} />
         <Select options={["Last activity", "Name", "Created"]} value={sort} set={setSort} />
@@ -556,6 +588,9 @@ function Projects() {
           t="Switch view"
           run={() => setView(view === "Grid" ? "List" : "Grid")}
         />
+        <B cls="primary push" i="plus" run={() => show("new")}>
+          Create project
+        </B>
       </Row>
       <div className={view === "Grid" ? "grid" : "list"}>
         {list.map((p) => (
@@ -567,7 +602,7 @@ function Projects() {
   );
 }
 function Home() {
-  let { data, active, renders, open, buttons, latest, openProject, watch, show, recent } = useStudio();
+  let { data, active, renders, open, buttons, latest, openProject, watch, recent } = useStudio();
   let ordered = [...active].sort(
       (a, b) => (recent.indexOf(a.name) + 1 || 99) - (recent.indexOf(b.name) + 1 || 99),
     ),
@@ -578,12 +613,6 @@ function Home() {
     f = p && latest(p);
   return (
     <>
-      <Row cls="between">
-        <h1>Workspace overview</h1>
-        <B cls="primary" i="plus" run={() => show("new")}>
-          Create project
-        </B>
-      </Row>
       <div className="stats">
         {[
           ["folders", data.projects.length, "Projects", "Projects"],
@@ -703,7 +732,7 @@ function Activity({ list }) {
     </Row>
   ));
 }
-function Project({ p, tab, id }) {
+function Project({ p, tab, id, setCountTarget }) {
   let { latest, renders, openProject, show, open, data, act, watch } = useStudio(),
     f = latest(p),
     files = data.files.filter((x) => x.project === p.name),
@@ -715,21 +744,21 @@ function Project({ p, tab, id }) {
   }, [tab]);
   return (
     <>
-      {!review && (
-        <Row cls="between">
-          <h1>{p.intake.title || p.name}</h1>
-          <Row>
+      <div className="projectNav">
+        <div className="tabs">
+          {tabs.map((t) => (
+            <B key={t} cls={t === tab ? "selected" : ""} run={() => go(t)}>
+              {t}
+              {t === tab && <small ref={setCountTarget} />}
+            </B>
+          ))}
+        </div>
+        {!review && (
+          <>
             <span className="badge">{status(p, f)}</span>
             <B i="ellipsis" t="Project options" run={() => show("options", { p })} />
-          </Row>
-        </Row>
-      )}
-      <div className="tabs">
-        {tabs.map((t) => (
-          <B key={t} cls={t === tab ? "selected" : ""} run={() => go(t)}>
-            {t}
-          </B>
-        ))}
+          </>
+        )}
       </div>
       {review ? (
         chosen ? (

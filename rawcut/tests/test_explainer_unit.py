@@ -289,7 +289,7 @@ def test_bad_component_props_rejected(el):
 
 # ------------------------------------------------------------------ Task 7: diagrams, data, nested anchors
 ALL_TYPES = TASK6_TYPES + ["icon", "diagram", "map", "counter", "bar_chart", "line_chart", "end_card",
-                          "weather", "mover", "crowd", "place"]
+                          "weather", "mover", "crowd", "place", "scene3d"]
 ICONS = ["router", "laptop", "phone", "server", "database", "cloud", "user", "lock", "globe", "firewall", "cache",
          "queue", "api", "mail", "bell", "cart"]
 

@@ -36,6 +36,7 @@ See the [command guide](workflows/studio.md) for setup, examples, privacy and li
 - Start a timestamped video review with `bin/rawcut review -p Project_A --serve`. Open the printed link.
 - Set a preference profile with `intake --user NAME`. Feedback proposes rules and approved thresholds become QC warnings.
 - Use `setup.sh --vision` for local semantic footage search and speaker cutouts. Use `setup.sh --denoise` for DeepFilterNet.
+- Optional and local: `setup.sh --voice` (Hindi and English narration, dubbing), `--upscale` (AI upscaling) and `--images` (free AI images on Apple Silicon, 4.6 GB). See [production tools](workflows/studio.md).
 - Run `bin/rawcut sound library` to browse licensed recordings and `bin/rawcut presets` to see themes.
 - Optional integrations include Pexels, Instagram and YouTube metrics, and [budgeted image generation](adapters/generation/README.md).
 
@@ -76,7 +77,7 @@ Originals are never modified. Versions are never overwritten. Spaces, Unicode an
 ## CLI (deterministic engine)
 `bin/rawcut --help` — doctor, init, new-project, ingest, analyze, reference, intake, context, autoplan, build,
 validate, render, review, revise, diff, timeline, approve, deliver, status/resume, presets, fonts,
-motion-preview, stock, sound, vfx, analytics, generate, tts, learn …. The CLI never pretends to do creative reasoning; plans come from Claude (or the
+motion-preview, stock, sound, vfx, multicam, capture, image, upscale, tts, dub, analytics, generate, learn …. The CLI never pretends to do creative reasoning; plans come from Claude (or the
 clearly-labelled heuristic `autoplan`).
 
 ## Tests

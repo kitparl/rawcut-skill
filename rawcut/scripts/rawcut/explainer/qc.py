@@ -17,7 +17,7 @@ FONT_TOKENS: dict[str, float | str] = {
     "title_card": "fit", "text": 58, "code_card": 34, "phone": 32, "browser": 30, "chat": 32, "notification": 32,
     "form": 30, "list": 32, "social_card": 36, "terminal": 30, "icon": 28, "diagram": 28, "map": 28,
     "counter": "fit", "bar_chart": 26, "line_chart": 32, "end_card": 60,
-    "weather": 28, "mover": 28, "crowd": 28, "place": 28,
+    "weather": 28, "mover": 28, "crowd": 28, "place": 28, "scene3d": "fit",
 }
 TEXT_SIZE_M = {"s": 40, "m": 58, "l": 80}
 # Faces a render uses besides the type pack's own (typepacks.PACKS): the theme's mono face + Mukta (last fallback).
@@ -62,6 +62,18 @@ def _primary_px(el: dict, W: int, H: int, pack: str | None = None) -> float | No
     if el["type"] == "counter":
         full = f"{p.get('prefix', '')}{p.get('to', 0):,}{p.get('suffix', '')}"
         return min(bh * 0.5, bw / (len(full) * 0.62))
+    if el["type"] == "scene3d":   # mirrors the fit rules in Scene3D.tsx (label size on the object's surface)
+        kind = p.get("kind")
+        if kind == "globe":
+            return None
+        if kind == "layers":
+            n, scale = len(p.get("items") or []), min(bw * 0.8 / 5, bh * 0.8 / (len(p.get("items") or []) * 1.06 + 0.8))
+            return min(0.336 if any(i.get("sub") for i in p.get("items") or []) else 0.416,
+                       min(4.2 / (max(len(i["label"]) for i in p["items"]) * 0.62), 1)) * scale if n else None
+        if kind == "phone":
+            return min(bw * 0.74, bh * 0.88 * 2.1 / 4.3) * min(56, *(480 / (len(s) * 0.6) for s in p.get("lines") or ["x"])) / 630
+        rows = [r for r in str(p.get("text", "")).split("\n") if r.strip()] or ["x"]
+        return min(bw * 0.84 / (max(map(len, rows)) * 0.78), bh * 0.78 / (len(rows) * 1.16))
     if el["type"] == "text":
         t = TEXT_SIZE_M.get(p.get("size", "m"), 58)
         text = str(p.get("text", ""))

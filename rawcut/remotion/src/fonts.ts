@@ -28,16 +28,20 @@ const ITALIC: [string, string, string][] = [
 const url = (rel: string) => staticFile(`fonts/${rel}`); // staticFile() URL-encodes special characters itself
 
 let loaded = false;
+let ready: Promise<unknown> = Promise.resolve();
+/** Resolves when the bundled faces can be used on a canvas (3D labels are painted, not laid out by CSS). */
+export const fontsReady = () => ready;
 export const loadFonts = () => {
   if (loaded || typeof document === 'undefined') return;
   loaded = true;
   const handle = delayRender('fonts');
-  Promise.all(
+  ready = Promise.all(
     [...FACES.map((f) => [...f, 'normal']), ...ITALIC.map((f) => [...f, 'italic'])].map(([family, rel, weight, style]) => {
       const f = new FontFace(family, `url(${url(rel)})`, {weight, style});
       return f.load().then((ff) => (document.fonts as unknown as Set<FontFace>).add(ff));
     }),
-  )
+  );
+  ready
     .then(() => continueRender(handle))
     .catch((e) => cancelRender(e)); // a missing font must fail the render, never fall back silently
 };

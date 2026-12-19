@@ -65,6 +65,11 @@ def cli_job(args):
         "generate",
         "words",
         "tts",
+        "dub",
+        "image",
+        "upscale",
+        "multicam",
+        "capture",
     } or getattr(args, "serve", False):
         yield
         return

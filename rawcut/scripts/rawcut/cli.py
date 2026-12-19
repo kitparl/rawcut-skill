@@ -390,18 +390,65 @@ def cmd_motion_preview(args):
 
 def cmd_tts(args):
     from .fixtures import speech
+    from .voice import synth
     ws = _ws(args)
     p = _proj(ws, args)
+    if bool(args.text) == bool(args.file):
+        raise StudioError("E_VALIDATION", "give the narration with --text or --file")
+    text = args.text or ws.safe_path(args.file, must_exist=True).read_text(encoding="utf-8-sig")
+    engine = args.engine
+    if engine == "auto":
+        neural = args.voice in [None, *synth.VOICES["hi"], *synth.VOICES["en"]]
+        engine = "kokoro" if neural and synth.available() else "say"
+    if engine == "kokoro":
+        r = synth.narrate(ws, p, text, voice=args.voice, speed=args.speed)
+        return _out(args, r, f"synthetic narration ({r['voice']}, {r['seconds']}s, disclose): {r['path']}")
+    args.voice = args.voice or "Samantha"
     out = ws.misc_dir(p) / f"voiceover_PLACEHOLDER_{args.voice}_{now_iso()[:19].replace(':', '')}.wav"
     out.parent.mkdir(parents=True, exist_ok=True)
-    r = speech(out, args.text, args.voice)
+    r = speech(out, text, args.voice)
     if not r:
         raise StudioError("E_TOOL_MISSING", "local TTS (macOS `say`) unavailable",
                           "record a voiceover or authorize a TTS adapter")
     write_json(out.with_suffix(".provenance.json"), {"synthetic": True, "engine": "macOS say", "voice": args.voice,
-                                                     "text": args.text, "created": now_iso(),
+                                                     "text": text, "created": now_iso(),
                                                      "note": "placeholder narration — disclose; replace before publishing"})
     _out(args, {"path": ws.rel(out)}, f"placeholder voiceover (synthetic, disclose): {ws.rel(out)}")
+
+
+def cmd_dub(args):
+    from .voice.synth import dub
+    ws = _ws(args)
+    r = dub(ws, _proj(ws, args), args.srt, voice=args.voice)
+    late = "".join(f"\n  line {x['line']} starts {x['late_s']}s late: {x['text']}" for x in r["late"])
+    _out(args, r, f"dub track ({r['voice']}, {r['lines']} lines, {r['sped_up']} sped up, disclose): {r['path']}"
+         + (f"\nshorten these translations and dub again:{late}" if late else ""))
+
+
+def cmd_image(args):
+    from .local_image import generate
+    ws = _ws(args)
+    _out(args, generate(ws, _proj(ws, args), args.prompt, size=args.size, seed=args.seed))
+
+
+def cmd_upscale(args):
+    from .upscale import make
+    ws = _ws(args)
+    _out(args, make(ws, _proj(ws, args), args.asset, scale=args.scale, start=args.start, end=args.end,
+                    max_seconds=args.max_seconds))
+
+
+def cmd_multicam(args):
+    from .multicam import make
+    ws = _ws(args)
+    _out(args, make(ws, _proj(ws, args), args.cam, C.load(ws), audio=args.audio, switch=args.switch, wide=args.wide,
+                    min_shot=args.min_shot, max_shot=args.max_shot, profile=args.profile))
+
+
+def cmd_capture(args):
+    from .capture import make
+    ws = _ws(args)
+    _out(args, make(ws, _proj(ws, args), args.url, steps_file=args.steps, view=args.view, own=args.own))
 
 
 def cmd_words(args):
@@ -850,9 +897,38 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("action", choices=["list", "library", "fetch"])
     p.add_argument("query", nargs="*")
     p.add_argument("--max-duration", type=float, default=20)
-    p = P("tts", cmd_tts, "local placeholder voiceover via macOS say (synthetic; disclose)")
-    p.add_argument("--text", required=True)
-    p.add_argument("--voice", default="Samantha")
+    p = P("tts", cmd_tts, "local synthetic narration: Kokoro voices (Hindi, English), or macOS say as a placeholder")
+    p.add_argument("--text")
+    p.add_argument("--file", help="text file inside the workspace")
+    p.add_argument("--voice", help="hf_alpha, hf_beta, hm_omega, hm_psi, af_heart, am_michael, bf_emma, bm_george ...")
+    p.add_argument("--speed", type=float, default=1.0)
+    p.add_argument("--engine", choices=["auto", "kokoro", "say"], default="auto")
+    p = P("dub", cmd_dub, "turn translated, timed subtitles into a voice track aligned to the original")
+    p.add_argument("--srt", required=True, help="translated SRT inside the workspace, original timings")
+    p.add_argument("--voice")
+    p = P("image", cmd_image, "free local text-to-image on Apple Silicon (no upload, no cost)")
+    p.add_argument("--prompt", required=True)
+    p.add_argument("--size", choices=["vertical", "square", "landscape"], default="vertical")
+    p.add_argument("--seed", type=int, default=1)
+    p = P("upscale", cmd_upscale, "AI upscale a still or a short clip 2x or 4x, locally")
+    p.add_argument("--asset", required=True)
+    p.add_argument("--scale", type=int, choices=[2, 4], default=2)
+    p.add_argument("--in", dest="start", type=float, default=0.0)
+    p.add_argument("--out", dest="end", type=float)
+    p.add_argument("--max-seconds", type=float, default=30.0)
+    p = P("multicam", cmd_multicam, "sync cameras by sound and draft a plan that switches angles")
+    p.add_argument("--cam", action="append", required=True, help="camera asset, repeat per camera (first = main)")
+    p.add_argument("--audio", help="separate recorder to use as the sound")
+    p.add_argument("--switch", choices=["auto", "speaker", "cadence"], default="auto")
+    p.add_argument("--wide", type=int, help="number of the wide camera, used to break up long turns")
+    p.add_argument("--min-shot", type=float, default=2.0)
+    p.add_argument("--max-shot", type=float, default=9.0)
+    p.add_argument("--profile", default="vertical")
+    p = P("capture", cmd_capture, "record a website or local app as a product-demo clip")
+    p.add_argument("--url", required=True)
+    p.add_argument("--steps", help="YAML list of wait, scroll, click, type and zoom steps")
+    p.add_argument("--view", choices=["phone", "desktop", "desktop-vertical"], default="phone")
+    p.add_argument("--own", action="store_true", help="the page is yours, clear it for commercial use")
 
     lp = sp.add_parser("learn", help="persistent knowledge: feedback, lessons, retrieval, stats")
     lp.set_defaults(fn=cmd_learn)

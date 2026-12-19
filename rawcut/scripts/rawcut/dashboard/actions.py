@@ -72,8 +72,11 @@ def run(studio, action, b):
         check(
             b["proxy"] in (480, 720, 1080) and b["thumbnail"] in (320, 480, 720) and 1 <= b["port"] <= 65535
         )
-        check(b["theme"] in ("Charcoal", "Midnight") and b["aspect"] in config.export_profiles()["profiles"])
-        write_json(settings, {k: b[k] for k in ("proxy", "thumbnail", "theme", "port", "aspect")})
+        # Older clients save a workspace default. Personal overrides stay in the browser.
+        theme = b.get("theme", read_json(settings, {}).get("theme", "Light"))
+        check(theme in ("Light", "Charcoal", "Midnight") and b["aspect"] in config.export_profiles()["profiles"])
+        prefs = {k: b[k] for k in ("proxy", "thumbnail", "port", "aspect")}
+        write_json(settings, {**prefs, "theme": theme})
         return
     if action == "cleanup":
         for path in cache.glob("*"):

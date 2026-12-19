@@ -21,5 +21,5 @@ Use authorized project media and licensed local stock first. For real cutaways f
 [automatic stock selection](../workflows/edit.md#automatic-stock). Fall back to procedural graphics or
 typography when no shot fits. See [budgeted image generation](../adapters/generation/README.md) for authorized requests.
 Write a shot spec first (purpose, composition, action, duration, aspect, style continuity, exclusions).
-Placeholder narration: `$R tts` (macOS `say`, robotic) — always disclosed as synthetic, replaced before
-publishing. No voice or likeness cloning without explicit permission from the person.
+Narration without a recording: [`$R tts`](../workflows/studio.md#narration-and-dubbing) uses local Kokoro voices, or macOS `say`
+as a rough placeholder. Always disclose it as synthetic. Free stills: [`$R image`](../workflows/studio.md#local-images-and-upscaling). No voice or likeness cloning without explicit permission from the person.

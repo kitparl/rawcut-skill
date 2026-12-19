@@ -46,5 +46,8 @@ register('weather', Weather);
 register('mover', Mover);
 register('crowd', Crowd);
 register('place', Place);
+import {Scene3D} from './Scene3D';
+
+register('scene3d', Scene3D);
 import '../custom/index';
 assertRegistry();

@@ -1,6 +1,12 @@
 # Changelog
 
 ## Unreleased
+- `scene3d` explainer element: extruded text, phone, layer stack and globe (three.js, local fonts, WebGL only when used).
+- `multicam`: sync 2 to 8 cameras by sound with drift correction, then a draft plan that follows the speaker or cuts in pauses.
+- `tts` uses local Kokoro voices (Hindi, English) when installed. `dub` turns translated subtitles into an aligned track.
+- `image`: free offline text-to-image on Apple Silicon. `upscale`: Real-ESRGAN 2x/4x for stills and short clips.
+- `capture`: product-demo recordings of web pages with cursor, clicks, typing, scrolling and zoom.
+- `setup.sh --voice | --upscale | --images` install pinned models. Heavy dependencies live in their own environments.
 - Audio: stereo phone recordings are folded to mono without cancelling the two mics (was 7-10 dB lost at 500 Hz-2 kHz).
 - `rawcut voice --take A --take B`: join takes with matched loudness and a merged transcript.
 - Loudness is one constant gain plus a true-peak limiter; loudnorm's dynamic mode no longer rides the mix.

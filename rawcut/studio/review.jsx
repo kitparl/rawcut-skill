@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from "react";
 import {
   useStudio,
+  ResultCount,
   api,
   fail,
   toast,
@@ -776,6 +777,7 @@ function Comments({ list, jump, f }) {
   let last = list.find((c) => c.id === undo && c.status === "deleted");
   return (
     <>
+      {!f && <ResultCount value={items.length} />}
       <Row cls="bar">
         <input placeholder="Search feedback" value={q} onChange={(e) => setQ(e.target.value)} />
         <Select options={["Open", "Resolved", "All", "Deleted"]} value={filter} set={setFilter} />
@@ -904,7 +906,6 @@ export function Feedback({ p }) {
     list = data.comments.filter((c) => !p || c.project === p.name);
   return (
     <>
-      <Title>Review & Feedback</Title>
       <div className="two">
         <div>
           <Comments list={list} />

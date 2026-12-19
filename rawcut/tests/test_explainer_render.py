@@ -211,7 +211,7 @@ def _template_els() -> dict:
 
 GALLERY_TYPES = ["title_card", "text", "code_card", "phone", "browser", "chat", "notification", "form", "list",
                  "icon", "diagram", "map", "counter", "bar_chart", "line_chart", "end_card",
-                 "social_card", "terminal", "weather", "mover", "crowd", "place"]
+                 "social_card", "terminal", "weather", "mover", "crowd", "place", "scene3d"]
 
 
 @pytest.mark.parametrize("etype", GALLERY_TYPES)

@@ -14,7 +14,7 @@ JOIN_FRAMES = 2            # same ambience in back-to-back elements/scenes plays
 UI_SOUND = {"title_card": "boom", "code_card": "whoosh", "chat": "whoosh", "form": "whoosh", "list": "whoosh",
             "social_card": "whoosh", "browser": "whoosh", "phone": "whoosh", "notification": "ding",
             "end_card": "pop", "map": "whoosh", "bar_chart": "whoosh", "line_chart": "whoosh", "icon": "pop",
-            "crowd": "pop"}
+            "crowd": "pop", "scene3d": "whoosh"}
 WEATHER = {"rain": ("rain", 0.0), "wind": ("wind", 0.0), "snow": ("wind", -6.0)}
 VEHICLE = {"train": "train", "car": "engine", "bus": "engine", "truck": "engine", "bike": "engine", "plane": "jet"}
 PLACE = {"city": "traffic", "station": "traffic"}

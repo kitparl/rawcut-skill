@@ -224,6 +224,7 @@
             "mover",
             "crowd",
             "place",
+            "scene3d",
             "custom"
           ]
         },
@@ -1389,6 +1390,207 @@
                     "type": "string"
                   }
                 }
+              }
+            },
+            "required": [
+              "props"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "scene3d"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "props": {
+                "type": "object",
+                "required": [
+                  "kind"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "kind": {
+                    "enum": [
+                      "text",
+                      "phone",
+                      "layers",
+                      "globe"
+                    ]
+                  },
+                  "text": {
+                    "type": "string",
+                    "pattern": "^[^\\u0900-\\u097F]{1,60}$",
+                    "description": "extruded letters, Latin script; \\n starts a line"
+                  },
+                  "title": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 24
+                  },
+                  "lines": {
+                    "type": "array",
+                    "maxItems": 4,
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 40
+                    }
+                  },
+                  "items": {
+                    "type": "array",
+                    "minItems": 2,
+                    "maxItems": 6,
+                    "items": {
+                      "type": "object",
+                      "required": [
+                        "label"
+                      ],
+                      "additionalProperties": false,
+                      "properties": {
+                        "label": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 28
+                        },
+                        "sub": {
+                          "type": "string",
+                          "maxLength": 40
+                        },
+                        "in": {
+                          "$ref": "#/$defs/anchor"
+                        }
+                      }
+                    }
+                  },
+                  "highlight": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 6
+                  },
+                  "arcs": {
+                    "type": "array",
+                    "maxItems": 12,
+                    "items": {
+                      "type": "object",
+                      "required": [
+                        "from",
+                        "to"
+                      ],
+                      "additionalProperties": false,
+                      "properties": {
+                        "from": {
+                          "type": "object",
+                          "required": [
+                            "lat",
+                            "lon"
+                          ],
+                          "additionalProperties": false,
+                          "properties": {
+                            "lat": {
+                              "type": "number",
+                              "minimum": -90,
+                              "maximum": 90
+                            },
+                            "lon": {
+                              "type": "number",
+                              "minimum": -180,
+                              "maximum": 180
+                            }
+                          }
+                        },
+                        "to": {
+                          "type": "object",
+                          "required": [
+                            "lat",
+                            "lon"
+                          ],
+                          "additionalProperties": false,
+                          "properties": {
+                            "lat": {
+                              "type": "number",
+                              "minimum": -90,
+                              "maximum": 90
+                            },
+                            "lon": {
+                              "type": "number",
+                              "minimum": -180,
+                              "maximum": 180
+                            }
+                          }
+                        }
+                      }
+                    }
+                  },
+                  "focus": {
+                    "type": "object",
+                    "required": [
+                      "lat",
+                      "lon"
+                    ],
+                    "additionalProperties": false,
+                    "properties": {
+                      "lat": {
+                        "type": "number",
+                        "minimum": -90,
+                        "maximum": 90
+                      },
+                      "lon": {
+                        "type": "number",
+                        "minimum": -180,
+                        "maximum": 180
+                      }
+                    }
+                  }
+                },
+                "allOf": [
+                  {
+                    "if": {
+                      "properties": {
+                        "kind": {
+                          "const": "text"
+                        }
+                      }
+                    },
+                    "then": {
+                      "required": [
+                        "text"
+                      ]
+                    }
+                  },
+                  {
+                    "if": {
+                      "properties": {
+                        "kind": {
+                          "const": "phone"
+                        }
+                      }
+                    },
+                    "then": {
+                      "required": [
+                        "title"
+                      ]
+                    }
+                  },
+                  {
+                    "if": {
+                      "properties": {
+                        "kind": {
+                          "const": "layers"
+                        }
+                      }
+                    },
+                    "then": {
+                      "required": [
+                        "items"
+                      ]
+                    }
+                  }
+                ]
               }
             },
             "required": [

@@ -20,7 +20,7 @@ Requested caption language ≠ speech language → the engine refuses transcript
 translation file. Translate yourself (or with the user's translator), write
 `04_OUTPUT/P/Captions/P_<lang>_translation.srt` with the *same timings*, mark it as a translation in the
 creative plan, then `captions: {source: file, file: <that path>, kind: translation}`. Keep names/numbers exact;
-flag idioms you adapted.
+flag idioms you adapted. For a spoken translation see [dubbing](../workflows/studio.md#narration-and-dubbing).
 
 ## Hinglish
 Romanized Hindi stays Latin script unless the user wants Devanagari. Mixed-script lines render with per-cluster

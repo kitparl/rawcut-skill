@@ -330,3 +330,17 @@ def test_settings_analytics_and_sound(ws, render, monkeypatch):
         assert (
             next(p for p in server.data["projects"] if p["name"] == "Square")["intake"]["aspect"] == "square"
         )
+
+
+def test_theme_is_optional_and_preserves_workspace_default(ws):
+    prefs = {"aspect": "vertical", "port": 8787, "thumbnail": 480, "proxy": 720}
+    with running(ws) as (_, req):
+        path = ws.studio / "config/dashboard.json"
+        req("settings", prefs)
+        assert read_json(path)["theme"] == "Light"
+        for theme in ("Charcoal", "Midnight", "Light"):
+            req("settings", {**prefs, "theme": theme})
+            req("settings", prefs)
+            assert read_json(path)["theme"] == theme
+        with pytest.raises(HTTPError):
+            req("settings", {**prefs, "theme": "invalid"})

@@ -17,7 +17,7 @@ When there is no footage (or text carries the story), build the film from type, 
 5. **Sync.** With music: align scene changes to bars (`beat_sync` applies to cut points; anchor text to scenes).
    With VO: use `captions` + `kinetic` `mode: words` with `words_at` from transcript timings.
    No music/VO available → intentional silence (`audio: {silent: true}`) or a licensed track; never invent a
-   TTS service. Local placeholder VO: `$R tts -p P --text "..." --voice Samantha|Lekha` (disclose as synthetic).
+   TTS service. Local narration: `$R tts -p P --text "..."` ([voices](studio.md#narration-and-dubbing), disclose as synthetic).
 6. **Iterate fast.** `$R motion-preview --component title --props '{"text":"…"}' --type-system luxury` renders
    frames of one component in seconds — check typography before a full render.
 7. **Render & inspect** at standard+ quality; QC checks glyph coverage (no tofu), safe areas, text size,

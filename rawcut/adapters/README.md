@@ -16,6 +16,10 @@ and `tested` (evidence from the last `bin/rawcut-test` run). Status as built:
 | DaVinci Resolve API (`adapters/resolve`) | blocked | needs Resolve Studio running; use OTIO |
 | [fal image generation](generation/README.md) | opt-in, simulated API tests | Requires permission, budget, key and explicit execution |
 | [Vision and media](../workflows/studio.md) | optional | CLIP, PPHumanSeg, DeepFilterNet, Pexels, Pixabay |
+| [Kokoro narration](../workflows/studio.md#narration-and-dubbing) | optional, tested | Own environment in `vendor/envs/voice` |
+| [FLUX.2 klein images](../workflows/studio.md#local-images-and-upscaling) | optional, Apple Silicon | Own environment in `vendor/envs/images` |
+| [Real-ESRGAN upscaling](../workflows/studio.md#local-images-and-upscaling) | optional, tested | Core ML on Macs, otherwise CPU |
+| [Page recorder](../workflows/studio.md#record-a-product-demo) | tested | Uses Remotion's headless Chrome |
 | [Post analytics](../workflows/studio.md#post-performance) | manual or read-only APIs | YouTube and Instagram |
 
 Adding an adapter: implement a probe in `scripts/rawcut/tools.py::capability_report`, a module that consumes

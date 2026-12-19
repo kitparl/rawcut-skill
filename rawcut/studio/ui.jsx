@@ -1,7 +1,13 @@
 import React, { createContext, useContext, useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 const icons = STUDIO_ICONS;
 export const Studio = createContext(null),
   useStudio = () => useContext(Studio);
+// Keep the count beside the page or tab name while filters stay local to each list.
+export function ResultCount({ value }) {
+  const { countTarget } = useStudio();
+  return countTarget && value != null ? createPortal(String(value), countTarget) : null;
+}
 export function I({ n, size = 17 }) {
   return (
     <svg

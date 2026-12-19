@@ -15,3 +15,16 @@
 - Seven Kenney effects from [RPG Audio](https://kenney.nl/assets/rpg-audio) and [Music Jingles](https://kenney.nl/assets/music-jingles). CC0.
 
 The nine OGGs are from the [dungeon-haskell collection](https://github.com/jarlah/dungeon-haskell/blob/master/assets/CREDITS.md) with [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) credits. The collection transcodes the orchestral loop to OGG.
+
+## Optional local models and 3D libraries
+
+Downloaded by `setup.sh` into the ignored `vendor/` folder or installed from npm. None are committed.
+
+| Component | License | Source |
+|---|---|---|
+| Kokoro-82M v1.0 voices | Apache-2.0 | [hexgrad/Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M) |
+| kokoro-onnx | MIT. Its phonemizer and espeak-ng dependencies are GPL-3.0 and run as a separate local program | [thewh1teagle/kokoro-onnx](https://github.com/thewh1teagle/kokoro-onnx) |
+| FLUX.2 klein 4B, 4-bit | Apache-2.0 | [black-forest-labs/FLUX.2-klein-4B](https://huggingface.co/black-forest-labs/FLUX.2-klein-4B), converted by [mflux-community](https://huggingface.co/mflux-community/flux2-klein-4b-mflux-q4) |
+| mflux | MIT | [filipstrand/mflux](https://github.com/filipstrand/mflux) |
+| Real-ESRGAN general x4v3 | BSD-3-Clause | [xinntao/Real-ESRGAN](https://github.com/xinntao/Real-ESRGAN), ONNX by [FuryTMP](https://huggingface.co/FuryTMP/RealESR_Gx4_fp16) |
+| three, @react-three/fiber, @remotion/three, opentype.js | MIT | npm |

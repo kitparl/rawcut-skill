@@ -71,7 +71,7 @@ def _compose(scene: dict, elements: list[dict], slots: dict, wide: bool) -> None
         elif slot is not None:
             el["box"] = dict(slot if isinstance(slot, dict) else slots[slot])
         else:
-            el["box"] = dict(slots["full" if kind in ("diagram", "map", "phone", "browser", "place") else "center"])
+            el["box"] = dict(slots["full" if kind in ("diagram", "map", "phone", "browser", "place", "scene3d") else "center"])
             if kind not in ("place", "mover", "crowd"):
                 auto.append(el)
     # Two or more simultaneous foreground items get stable rows (columns for widescreen).
@@ -108,7 +108,7 @@ def _transition(scene: dict, previous: dict | None) -> str:
     kinds = {e["type"] for e in scene["elements"]}
     if "title_card" in kinds or scene["state"] != previous["state"]:
         return "push"
-    if kinds & {"map", "diagram", "place", "bar_chart", "line_chart"}:
+    if kinds & {"map", "diagram", "place", "bar_chart", "line_chart", "scene3d"}:
         return "pull"
     if kinds & {"phone", "notification", "chat", "list", "browser"}:
         return "slide"
@@ -143,7 +143,7 @@ def _caption_cues(words: list[Word], fps: Fraction, total: int) -> list[dict]:
 
 # (list key, anchor key) per component whose parts can appear on their own spoken word
 NESTED = {"diagram": [("nodes", "in"), ("edges", "in")], "chat": [("messages", "at")], "list": [("items", "at")],
-          "map": [("highlight", "in")]}
+          "map": [("highlight", "in")], "scene3d": [("items", "in")]}
 
 
 def _nested_timing(el: dict, inF: int, outF: int, *, words, fps, known) -> dict:

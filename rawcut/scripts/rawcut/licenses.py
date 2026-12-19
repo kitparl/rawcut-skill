@@ -152,8 +152,10 @@ def _explainer(props):
     if glyph_issues(props)[1]:
         yield "system-emoji-font", "font"
     for name, args in _elements(props.get("scenes", [])):
-        if name == "map":
+        if name == "map" or (name == "scene3d" and args.get("kind") == "globe"):
             yield MAP, "map"
+        if name == "scene3d" and args.get("kind") == "text":
+            yield "assets/fonts/Poppins/Poppins-Black.ttf", "font"
         if (name in ("icon", "mover", "crowd") or (name == "place" and args.get("kind", "city") != "city")
                 or name == "diagram" and any(n.get("icon") for n in args.get("nodes", []))):
             yield ICONS, "icon"

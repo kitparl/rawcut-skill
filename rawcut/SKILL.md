@@ -66,6 +66,11 @@ Simple asks get a compact path (e.g. "add Hindi captions to v3" = revise → bui
 | Noisy voiceover, long pauses, umm/uh, retakes in a recording | `$R voice -p P` (see `workflows/explainer.md` step 2b) |
 | World visuals (rain, train, crowd, city) + automatic sound design / custom animation | `workflows/explainer.md#scene-kit-world-visuals` |
 | Look/grade, HDR, mixed cameras | `workflows/color.md` |
+| Several cameras of one event, podcast or interview | `workflows/studio.md#multicam` |
+| Website or app demo recording | `workflows/studio.md#record-a-product-demo` |
+| Synthetic narration, dubbing into another language | `workflows/studio.md#narration-and-dubbing` |
+| Free local AI images, AI upscaling | `workflows/studio.md#local-images-and-upscaling` |
+| 3D titles, phone, layer stack or globe | `workflows/explainer.md#3d-scenes` |
 | Reframe 16:9↔9:16, PiP, split screen, stabilize | `modules/vfx-and-compositing.md` |
 | Platform specs, exports, NLE handoff | `modules/platform-delivery.md` |
 | "Analyze only" / editing plan without rendering (sections A–H) | `modules/story-and-retention.md#analyze-mode-output` |

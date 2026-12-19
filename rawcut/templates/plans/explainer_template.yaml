@@ -204,6 +204,15 @@ explainer:
           props: {count: 8, arrangement: queue, highlight: 0, label: "1 ticket left"}
           slot: top
           sfx: "off"
+    - id: depth
+      on: "word:layers"
+      title: "What sits on what"
+      note: "3D where depth explains something. Other kinds: text, phone, globe"
+      elements:
+        - id: stack
+          type: scene3d
+          props: {kind: layers, highlight: 3, items: [{label: "App"}, {label: "API"}, {label: "Database", sub: "shared"}]}
+          slot: full
 audio:
   voiceover:
     - asset: 01_RAW_CLIPS/MY_PROJECT/vo.wav

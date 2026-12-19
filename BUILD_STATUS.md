@@ -60,6 +60,12 @@ Adapters exercised by tests are recorded in `rawcut/tests/last_run.json` and sho
 | Per-version license manifest, credits and sources CSV | ✅ tested | local tables, provenance, generated sounds, own media, bundled resources, actual motion text faces, two deliveries with isolated reports |
 | T16 commercial rights | ✅ tested | pass, unknown warning, restricted and Freesound failure, explicit personal plan |
 | Freesound CC0 fetch | ✅ tested with stubbed API; **live API untested** (needs FREESOUND_API_KEY) | CC0-only filter + re-check, provenance, key never written |
+| 3D scenes (`scene3d`: text, phone, layers, globe) | ✅ tested | stills of all four kinds, repeatable frame, 15 s explainer rendered and passed QC |
+| Multicam sync and angle switching | ✅ tested on synthetic sound, **not on real cameras** | offset within 20 ms, clock drift, speaker and cadence modes, unrelated sound refused |
+| Kokoro narration and dubbing (Hindi, English) | ✅ tested (transcribed back, **not listened to**) | Hindi narration, English dub aligned to subtitles |
+| Local AI images (FLUX.2 klein 4B) | ✅ run on this Mac | 768×1344 in 52 to 75 s offline. Tests use a stub for the model |
+| AI upscaling (Real-ESRGAN) | ✅ tested | no tile seams, clip with sound. 26 ms per tile on Core ML, 648 ms on the CPU |
+| Web page recorder | ✅ tested on local pages, **no public site tried** | click, type, zoom, scroll, missing target reported |
 | Blender adapter | ⏸ optional, not installed | documented upgrade path |
 | DaVinci Resolve API | ⛔ blocked | needs Resolve Studio running |
 | Optional fal image generation | Simulated responses | Explicit opt-in, exact quote, concurrent budget reservations and synthetic provenance. Live billing unverified. |

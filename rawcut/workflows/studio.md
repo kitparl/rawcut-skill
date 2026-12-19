@@ -11,6 +11,9 @@ Run these commands inside the skill directory. Replace `P`, version numbers and 
 ./setup.sh --remotion
 ./setup.sh --denoise
 ./setup.sh --vision
+./setup.sh --voice
+./setup.sh --upscale
+./setup.sh --images
 bin/rawcut doctor
 ```
 
@@ -83,6 +86,62 @@ bin/rawcut vfx behind -p P --asset interview.mp4 --text "TWO TAKES" --y 0.3
 Use an SDR video with even dimensions. Outputs go to `03_MISC_ASSETS/P/VFX`. The tracker takes first-frame pixel coordinates in x, y, width, height order. Include texture around the object. It writes a marked video plus per-frame boxes and scores in JSON. Null boxes indicate lost tracking. The fixed-size template works best for short moves with little change in scale or appearance.
 
 The cutout is a ProRes 4444 video with transparency. Place it in `overlays` with `fit: fill` or `fit: fit`, no rounded corners. Use `audio: own` if the overlay should supply dialogue. The behind effect makes an MP4 with a single title, positioned by fractional frame height. Both segment people, including bystanders. Check hair, hands, fast motion and cuts. For long recordings the output can be large. The original media and source rights are preserved.
+
+## Multicam
+
+```sh
+bin/rawcut multicam -p P --cam A.mp4 --cam B.mp4
+bin/rawcut multicam -p P --cam host.mp4 --cam guest.mp4 --cam room.mp4 --wide 3 --audio recorder.wav --profile landscape
+bin/rawcut build -p P --plan .studio/projects/P/plans/multicam.yaml
+```
+
+Cameras are aligned by their sound, including the slow clock drift between devices. Recordings without shared sound are refused. The result is a normal plan in `plans/multicam.yaml`, and each run replaces that file, so copy it before hand editing. Read the reported offsets and `error_ms`, then check lip sync in the preview.
+
+`--switch auto` follows the active speaker when each person is clearly louder on their own camera's microphone. Otherwise it alternates around the first camera and cuts in pauses. Speaker mode without `--audio` uses each camera's own sound. Every other case uses one continuous track, the recorder or the first camera. Switching reads microphone levels only, so review reactions, overlapping speech and anyone off microphone. `--wide N` breaks up turns longer than `--max-shot`.
+
+## Narration and dubbing
+
+```sh
+./setup.sh --voice
+bin/rawcut tts -p P --text "आज हम race condition समझेंगे।" --voice hm_omega
+bin/rawcut tts -p P --file 01_RAW_CLIPS/P/script.txt --speed 1.05
+bin/rawcut dub -p P --srt 04_OUTPUT/P/Captions/P_en_translation.srt --voice am_michael
+```
+
+[Kokoro](https://huggingface.co/hexgrad/Kokoro-82M) runs locally. Hindi voices are hf_alpha, hf_beta, hm_omega and hm_psi. Write Hindi words in Devanagari. English terms inside the sentence may stay in Latin script. Its authors grade the Hindi voices C, so prefer the creator's own voice and ask them to audition the result. Numbers and names need a listen. All output is synthetic and must be disclosed. There is no voice cloning.
+
+For a dub, translate the captions yourself with the original timings, then run `dub`. Fragments of one sentence are joined, long lines are sped up by at most 1.3x, and lines never overlap. Shorten the translations it reports as late and run it again. In the plan set the original clips to `audio: mute` and add the track under `audio.voiceover`. Lips will not match.
+
+## Local images and upscaling
+
+```sh
+./setup.sh --images
+./setup.sh --upscale
+bin/rawcut image -p P --prompt "Steel bowl of fresh pasta, warm window light" --size vertical --seed 7
+bin/rawcut upscale -p P --asset old_photo.jpg --scale 2
+bin/rawcut upscale -p P --asset clip.mp4 --scale 2 --in 3 --out 8
+```
+
+Images use FLUX.2 klein 4B on Apple Silicon, offline and free. On an M1 Pro with 16 GB a 768×1344 picture took 52 to 75 seconds. Change the seed for a variation. Look at every image before using it: hands, text, logos and recognizable people. Never present one as documentary evidence. Disclose it where the platform asks.
+
+Upscaling uses Real-ESRGAN and reaches 3840 pixels on the long edge. It invents plausible detail, so avoid it for evidence, documents and small faces. Each video frame is processed separately. Check for flicker. Clips are limited to 30 seconds unless `--max-seconds` is raised.
+
+## Record a product demo
+
+```sh
+bin/rawcut capture -p P --url http://localhost:3000 --steps .studio/projects/P/demo.yaml --own
+```
+
+```yaml
+- wait: 1
+- type: {into: "#email", text: "demo@example.com"}
+- click: "Sign up"                  # visible text or a CSS selector
+- zoom: {to: "#result", scale: 1.8}
+- zoom: {duration: 0.6}             # back to the full page
+- scroll: {to: "#pricing", duration: 1.5}
+```
+
+Views are phone (1080×1920), desktop (1920×1080) and desktop-vertical (1080×1920). The recorder opens a fresh browser without the user's logins, denies downloads and stores the address without its query. Only click and type what the user asked for, since actions on a live site are real. Never put passwords or personal data in steps. CSS animation is slowed to match the recording. Script-driven animation and video can look too fast. `--own` clears the clip for commercial use and is only for pages that belong to the user. Otherwise rights stay unknown until checked.
 
 ## Post performance
 
