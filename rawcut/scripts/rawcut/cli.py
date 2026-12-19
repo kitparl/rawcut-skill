@@ -711,6 +711,15 @@ def build_parser() -> argparse.ArgumentParser:
             p.add_argument("--project", "-p", required=True)
         return p
 
+    from .dashboard.launcher import launch
+    p = P("dashboard", launch, "open Rawcut Studio (preview [PROJECT])", project=False)
+    p.add_argument("project", nargs="?")
+    p.add_argument("--port", type=int, help="preferred loopback port, defaults to 8787")
+    group = p.add_mutually_exclusive_group()
+    group.add_argument("--status", action="store_true")
+    group.add_argument("--stop", action="store_true")
+    group.add_argument("--host", action="store_true", help=argparse.SUPPRESS)
+    p.add_argument("--no-open", action="store_true", help="print URL without launching the browser")
     P("doctor", cmd_doctor, "capability report (tools, versions, limitations)", project=False)
     p = P("init", cmd_init, "create/adopt a workspace (non-destructive)", project=False)
     p.add_argument("--workspace", dest="workspace", required=True)
@@ -921,7 +930,9 @@ def main(argv: list[str]) -> int:
     ap = build_parser()
     args = ap.parse_args(argv)
     try:
-        args.fn(args)
+        from .dashboard.common import cli_job
+        with cli_job(args):
+            args.fn(args)
         return 0
     except StudioError as e:
         print(dumps(e.to_dict()), file=sys.stderr)

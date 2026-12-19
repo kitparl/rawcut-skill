@@ -1,5 +1,7 @@
 # Review, learning and production tools
 
+Open [Rawcut Studio](dashboard.md) with `preview` for the full workspace, live render discovery and revision briefs. The single-render server below remains available.
+
 Run these commands inside the skill directory. Replace `P`, version numbers and asset names with the project’s own values. `bin/rawcut doctor` checks the local models and whether optional services have keys. It makes no generation requests.
 
 ## Local setup

@@ -1,5 +1,7 @@
 # Review — a separate pass that judges the actual render
 
+Use [Studio](dashboard.md) through `preview P` for review, comparison and annotation. Choose the exact render and inspect its QC tab. Keep the CLI checks and independent creative review below.
+
 ```bash
 $R review -p P [--version N]              # technical QC on the latest render + review packet images
 $R review -p P --version N --record review.yaml

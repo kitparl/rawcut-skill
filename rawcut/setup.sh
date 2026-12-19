@@ -57,7 +57,8 @@ if [ "$1" = "--minimal" ]; then
 else
   $PIP -r requirements.txt
 fi
-chmod +x bin/rawcut bin/rawcut-test scripts/studio.py
+chmod +x bin/preview bin/rawcut bin/rawcut-test scripts/studio.py
+if [ "$(uname)" = Darwin ]; then sh scripts/install-preview.sh; fi
 echo "== doctor"
 bin/rawcut doctor || true
 echo "== done. Next: bin/rawcut init --workspace ~/Video_Editing_Workspace"

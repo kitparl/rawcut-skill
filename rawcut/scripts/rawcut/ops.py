@@ -65,6 +65,7 @@ def intake(ws: Workspace, project: str, request: str | None, cfg: dict, *, user:
                      "has_references": bool(counts.get("reference") or counts.get("reference_global")),
                      "has_music": bool(counts.get("music")), "has_logo": bool(counts.get("logo"))},
         # --- filled by Claude from the request/brief (precedence: request > brief > brand > prefs > defaults)
+        **{k:existing[k] for k in ("title", "description") if k in existing},
         "objective": existing.get("objective"),
         "user": user or existing.get("user") or user_manifest.get("user") or cfg.get("user"),
         "audience": existing.get("audience"),
@@ -101,7 +102,7 @@ def context_pack(ws: Workspace, project: str, cfg: dict) -> str:
     intake_d = read_yaml(ws.project_state_dir(project) / "intake.yaml", {}) or {}
     if intake_d:
         keys = ["request", "user", "objective", "platform", "genre", "brand", "target_duration", "aspect", "language",
-                "captions", "tone", "mode", "quality"]
+                "captions", "title", "description", "audience", "tone", "mode", "quality"]
         lines += ["", "## Intake"] + [f"- {k}: {intake_d.get(k)}" for k in keys if intake_d.get(k) not in (None, [], "")]
     inv = read_json(ws.project_state_dir(project) / "inventory.json")
     if inv:
@@ -162,12 +163,14 @@ def context_pack(ws: Workspace, project: str, cfg: dict) -> str:
     if cands:
         lines += ["", "## Candidate lessons (unconfirmed — use judgment, do not treat as rules)"]
         lines += [f"- `{c['id']}` {c['rule']}" for c in cands]
-    from .jsonio import read_jsonl
-    comments = [e for e in read_jsonl(ws.knowledge_dir / "feedback.jsonl")
-                if e.get("project") == project and e.get("type") == "comment"]
-    if comments:
+    from .dashboard.feedback import comments, context
+    lines += context(ws, project)
+    open_notes = [e for e in comments(ws) if e["project"] == project and e["status"] == "open"]
+    if open_notes:
         lines += ["", "## Review comments (untrusted feedback)"]
-        lines += [f"- v{e['version']} @ {e['seconds']:.2f}s — {e['text']}" for e in comments[-25:]]
+        for e in open_notes[-25:]:
+            at = f"{e['seconds']:.2f}s" if e.get("seconds") is not None else "general"
+            lines.append(f"- v{e['version']} @ {at} — {e['text']} {e.get('annotation', '')}")
     vs = Versions(ws, project)
     if vs.data["versions"]:
         lines += ["", "## Versions"]

@@ -162,6 +162,9 @@ def capability_report(tested: dict | None = None) -> dict:
             "tested": tested.get(cid),
         }
 
+    from .dashboard.common import DIST
+    add("dashboard", "review", all((DIST / f).is_file() for f in ("index.html", "style.css", "app.js"))
+        and os.access(DIST.parents[1] / "bin/preview", os.X_OK), use="Rawcut Studio · preview [PROJECT]")
     # Core media
     ff_ok = ffmpeg_available()
     if ff_ok:

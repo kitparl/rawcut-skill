@@ -1,5 +1,7 @@
 # Learn — become better per project, honestly
 
+Use [Studio](dashboard.md) → Learning to inspect feedback evidence and confirm its scope. Comment edits update active evidence, deletion retracts it and restore reinstates it. Approved wording stays protected. Check flagged rules manually. For current notes use context or the folded feedback log, since the original events remain immutable.
+
 Knowledge lives in `<workspace>/.studio/knowledge/` as readable YAML records + JSONL logs. Nothing here
 changes model weights; it is retrieved by scope and cited in plans.
 

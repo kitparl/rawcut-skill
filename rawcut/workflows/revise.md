@@ -1,5 +1,7 @@
 # Revise — change only what was asked
 
+For a [Studio](dashboard.md) revision, run `$R context -p P` first. Check the latest pending revision brief against its source render, read the annotated PNGs and use its source version below. An external preview needs a verified plan. Keep unaffected sections and leave resolution to the reviewer.
+
 ```bash
 $R revise -p P --from 3 --instruction "first three seconds more engaging"
 # edit .studio/projects/P/plans/draft.yaml (a copy of plan v3 with the instruction in its header)

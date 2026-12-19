@@ -62,10 +62,15 @@ def _rotation(stream: dict) -> int:
         return 0
 
 
-def probe(path: Path, timeout: float = 120) -> dict:
+FORMATS = ("mov,mp4,m4a,3gp,3g2,mj2,matroska,webm,avi,mpegts,mxf,mpeg,asf,flv,wav,mp3,aac,flac,"
+           "ogg,aiff,caf,image2,jpeg_pipe,png_pipe,webp_pipe,tiff_pipe,bmp_pipe,gif,heif,heic,avif")
+
+
+def probe(path: Path, timeout: float = 120, *, restricted=False) -> dict:
     """Return normalized metadata. Raises StudioError(E_MEDIA_DECODE) if unreadable."""
     path = Path(path)
     r = proc.run([tools.ffprobe_path(), "-v", "error", "-print_format", "json", "-show_format", "-show_streams",
+                  *(["-protocol_whitelist", "file", "-format_whitelist", FORMATS] if restricted else []),
                   str(path)], timeout=timeout, check=False)
     if r.returncode != 0:
         raise StudioError(E_MEDIA_DECODE, f"cannot read media: {path.name}", "file may be corrupt or unsupported",

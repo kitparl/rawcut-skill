@@ -1,5 +1,18 @@
 # rawcut-skill
 
+## Rawcut Studio
+
+Run `preview` from this repository or any subdirectory to open your local workspace. Use
+`preview Defilade` to jump to a project, `preview --status` to print the session URL and
+`preview --stop` to stop it. New macOS setups install the launcher. Existing installations can run
+`sh rawcut/scripts/install-preview.sh` once. The direct command is `rawcut/bin/rawcut dashboard`.
+
+[Studio guide](rawcut/workflows/dashboard.md) covers imports, version comparison, annotations, revision
+briefs, learning, exports, keyboard controls, settings and limitations. Your media and state stay in the
+existing workspace. The browser runs the bundled UI with no separate frontend process.
+
+## Engine
+
 A Claude skill + local engine that turns raw footage, references and one-line briefs into finished,
 reviewed videos — and remembers what you liked.
 

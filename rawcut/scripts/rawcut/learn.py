@@ -230,7 +230,7 @@ class Knowledge:
         promoted, flagged = [], []
         for r in self.all():
             projects = {e.get("project") for e in r["evidence"] if e.get("project")}
-            if r["status"] == "candidate" and len(r["evidence"]) >= self.min_evidence and \
+            if r["status"] == "candidate" and not r.get("source", {}).get("feedback_id") and len(r["evidence"]) >= self.min_evidence and \
                     len(projects) >= self.min_projects and not r["counterexamples"]:
                 self.promote(r["id"], f"auto: {len(r['evidence'])} evidence items across {len(projects)} projects")
                 promoted.append(r["id"])
@@ -262,18 +262,32 @@ class Knowledge:
 
     # ------------------------------------------------------------ feedback + stats
     def feedback(self, project: str, version: int | None, text: str, kind: str = "feedback", *,
-                 seconds: float | None = None, render: str | None = None) -> dict:
+                 seconds: float | None = None, render: str | None = None, details: dict | None = None) -> dict:
         if not text.strip():
             raise StudioError(E_VALIDATION, "feedback cannot be blank")
         rec = {"id": f"fb_{secrets.token_hex(8)}", "at": now_iso(), "project": project, "version": version,
                "type": kind, "text": text, "seconds": seconds, "render": render}
+        rec.update(details or {})
+        evidence = {k: rec[k] for k in ("project", "version", "at", "seconds", "render")}
+        evidence["feedback_id"] = rec["id"]
+        if kind == "comment":
+            evidence.update(text=text, end=rec.get("end"))
+        candidate = self.proposal(rec, evidence)
+        rec["proposal_id"] = candidate["id"]
+        rec["scored"] = []
+        if version is not None and kind in ("approval", "rejection", "revision_request"):
+            rec["scored"] = self.record_outcome(project, version, kind == "approval")
+        append_jsonl(self.dir / "feedback.jsonl", rec)
+        return rec
+
+    def proposal(self, rec, evidence):
+        text, kind = rec["text"], rec["type"]
+        project, version = rec["project"], rec["version"]
         category, rule = propose(text.strip(), kind)
         if version is not None and kind == "approval" and text.casefold().strip(" .!") in ("approved", "ok", "yes", "good"):
             rule = f"Use {project} v{version} as the approved reference for future edits of this project."
         # A local edit is not general permission to change other projects.
         scope = self.scope(project)
-        evidence = {k: rec[k] for k in ("project", "version", "at", "seconds", "render")}
-        evidence["feedback_id"] = rec["id"]
         match = next((r for r in self.all() if r["status"] == "candidate" and r["scope"] == scope
                       and r["rule"] == rule and r["category"] == category), None)
         if match:
@@ -281,12 +295,7 @@ class Knowledge:
         else:
             candidate = self.add(kind="inferred_preference", category=category, scope=scope, rule=rule,
                                  evidence=[evidence], observation=text, source=evidence)
-        rec["proposal_id"] = candidate["id"]
-        rec["scored"] = []
-        if version is not None and kind in ("approval", "rejection", "revision_request"):
-            rec["scored"] = self.record_outcome(project, version, kind == "approval")
-        append_jsonl(self.dir / "feedback.jsonl", rec)
-        return rec
+        return candidate
 
     def log_fix(self, project: str, issue: str, fix: str, condition: str | None = None,
                 regression_test: str | None = None) -> dict:

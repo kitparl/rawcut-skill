@@ -6,6 +6,24 @@ OpenTimelineIO 0.18.1. Skill installed: `~/.claude/skills/rawcut → rawcut/` (s
 
 [Studio guide](rawcut/workflows/studio.md) · [License sources](rawcut/assets/LICENSES.md)
 
+## Rawcut Studio dashboard · 2026-12-19
+
+[Launch and workflow](rawcut/workflows/dashboard.md) · `preview` · `rawcut/bin/rawcut dashboard`
+
+The loopback Python server serves bundled React, consumes the engine's inventories and version registry,
+streams imports and range responses, and caches FFmpeg derivatives. The dashboard tracks external CLI work,
+refreshes folder metadata, folds append-only comment events and writes revision briefs for context.
+The original one-render review command is still supported.
+
+The pre-existing suite passed 295 tests in 538.45 s. A separate focused run passed 42 tests including
+the initial five Studio tests. An expanded standalone run passed all eight Studio integration tests, including shared audio, reference analysis and analytics. The Playwright workflow passed with Remotion's bundled Chromium on a
+disposable workspace. The legacy JavaScript review test passed. The existing workspace showed six projects,
+37 render files and two comments. Desktop and phone-sized views were inspected. No project content was
+changed in that workspace. Automated browser launch tests use a stub for the default browser.
+Actual remote stock, analytics calls and multi-gigabyte transfers were not exercised in this verification.
+See the [operating boundaries](rawcut/workflows/dashboard.md#operations-and-boundaries) for polling,
+frame accuracy, supported imports and cancellation.
+
 On 2026-12-19, `bin/rawcut-test -ra` passed all 295 tests in 497.97 seconds. A separate run of 129 focused tests also passed. After the final permission-refresh and timestamp fixes, four targeted Python tests, `node tests/review_client.mjs`, Remotion's `npm run typecheck` and `git diff --check` passed. The local doctor reported `ready=True`.
 
 Adapters exercised by tests are recorded in `rawcut/tests/last_run.json` and shown by `doctor`.
@@ -45,12 +63,12 @@ Adapters exercised by tests are recorded in `rawcut/tests/last_run.json` and sho
 | Blender adapter | ⏸ optional, not installed | documented upgrade path |
 | DaVinci Resolve API | ⛔ blocked | needs Resolve Studio running |
 | Optional fal image generation | Simulated responses | Explicit opt-in, exact quote, concurrent budget reservations and synthetic provenance. Live billing unverified. |
-| Local browser review | HTTP and JS unit tests | Range requests, timestamp persistence, proposal creation and simulated clicks. Interactive browser check unavailable. |
+| Local browser review | HTTP and JS unit tests | Range requests, timestamp persistence, proposal creation and simulated clicks. Studio browser checks are documented above. |
 | Learning | Tested | User profiles, feedback proposals, idempotent scoring and seven advisory metrics. G07 measures sparse frames. |
 | Licensed sound | Tested | Three music tracks and seven effects, automatic cues, audio mix and attribution. |
 | Pexels and local search | Simulated Pexels and real local inference | Photos, videos, credits, cached metadata, local CLIP ranking. |
 | Instagram and YouTube | Manual counts and simulated APIs | Latest post snapshots and per-profile median views by style and applied rule. Live account access unverified. |
-| Folder watcher | ⏸ not implemented | manual invocation is the supported path |
+| Studio refresh | Tested | Periodic discovery of externally rendered files while Studio is active. No autonomous editing or render triggers. |
 | Tracking and speaker effects | Tested locally | Fixed-size template tracking, PPHumanSeg, behind-text and ProRes alpha overlay. No arbitrary rotoscoping, chroma key or optical-flow retiming. |
 
 ## Defects found by the system's own QC/visual review during the build (all fixed, most with regression tests)

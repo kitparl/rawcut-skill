@@ -9,7 +9,8 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 from .errors import E_STATE, E_VALIDATION, StudioError
-from .jsonio import read_jsonl
+from .dashboard.feedback import comments
+from .dashboard.common import lock as workspace_lock
 from .learn import Knowledge
 from .probe import probe
 from .state import Versions
@@ -66,7 +67,8 @@ def create_server(ws, project, version="latest", render=None, port=0):
                 return self.video()
             if route == "comments":
                 with lock:
-                    notes = [x for x in read_jsonl(ws.knowledge_dir / "feedback.jsonl")
+                    notes = [{k:x.get(k) for k in ("id","at","project","version","type","text","seconds",
+                                                        "render","proposal_id","scored")} for x in comments(ws) if x["status"] != "deleted" and x.get("seconds") is not None
                              if (x.get("project"), x.get("version"), x.get("render"), x.get("type"))
                              == (project, v, rel, "comment")]
                 return self.reply(dict(project=project, version=v, video=path.name, duration=duration, comments=notes))
@@ -129,7 +131,7 @@ def create_server(ws, project, version="latest", render=None, port=0):
                 text.encode("utf8")
             except (ValueError, KeyError, AttributeError, TypeError, OverflowError, RecursionError):
                 return self.reply({"error": "Invalid comment or time"}, status=400)
-            with lock:
+            with lock, workspace_lock(ws):
                 rec = Knowledge(ws).feedback(project, v, text, "comment", seconds=round(seconds, 3), render=rel)
             self.reply(rec, status=201)
 

@@ -26,6 +26,11 @@ See [automatic selection and license table format](workflows/edit.md#automatic-s
 
 ## Review and production tools
 
+[Rawcut Studio](workflows/dashboard.md) is the primary visual interface. Run `preview` or
+`bin/rawcut dashboard`. For an existing macOS installation run `sh scripts/install-preview.sh` once.
+Use `preview --status` and `preview --stop` for the workspace server. Run `bin/rawcut context -p P`
+to find pending revision briefs. The single-render command below remains available.
+
 See the [command guide](workflows/studio.md) for setup, examples, privacy and limitations.
 
 - Start a timestamped video review with `bin/rawcut review -p Project_A --serve`. Open the printed link.
