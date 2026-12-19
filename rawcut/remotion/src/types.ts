@@ -20,6 +20,7 @@ export type Scene = {
   to: number;
   title?: string;
   headingY?: number;
+  heroUntil?: number;
   labelY?: number;
   transition?: 'cut' | 'push' | 'pull' | 'slide';
   state: 'neutral' | 'problem' | 'solution';

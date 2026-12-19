@@ -11,3 +11,5 @@ opentimelineio>=0.17       # editable timeline handoff
 # Dev
 pytest>=8
 indic-transliteration>=2.3
+onnxruntime>=1.17
+tokenizers>=0.19

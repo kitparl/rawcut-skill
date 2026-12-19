@@ -4,6 +4,7 @@ mode: auto              # auto | directed | reference | precision | generative |
 quality: premium        # draft | standard | premium | master
 platform: instagram_reels
 genre: lifestyle
+user: null              # stable workspace preference profile
 brand: null
 client: null
 aspect: vertical
@@ -13,6 +14,7 @@ captions: {language: hi, burn_in: true, style: clean}
 permissions:
   cloud_upload: false
   paid_generation: false
+  generation_budget_usd: 0
   overwrite_existing: false
 review:
   auto_revision_limit: 3

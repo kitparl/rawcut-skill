@@ -10,6 +10,11 @@ $R approve -p P --version 4 --note "<user's words>"          # ONLY on explicit 
 ```
 Engine logs automatically: revision requests, QC failures, tool errors (`mistakes_and_fixes.jsonl`), reviews.
 
+Feedback, approval, revision requests and browser notes automatically create or reinforce a candidate.
+Check the proposal against the original text. Edit it before promotion when needed. Set a stable profile
+with `intake -p P --user NAME`. See [checks and outcome scoring](studio.md#turn-feedback-into-rules).
+After publication, [record post metrics](studio.md#post-performance) for comparison in the next context.
+
 ## Extract (only what the evidence establishes)
 ```bash
 $R learn propose --kind explicit_preference --category editing \

@@ -25,7 +25,7 @@ Keep enough contrast for the voice captions and check the transition into the ne
   For a hard reveal use a cut and `enter: none` on the element.
 
 ## Type packs (fonts + text motion) — pick one per video
-Colour comes from the theme; **typography and text animation come from the type pack**. Set `type_pack:` in the
+Choose `mono-dot`, `neon-hud`, `sunset`, `blueprint` or `orchid` as the theme. **typography and text animation come from the type pack**. Set `type_pack:` in the
 plan from the topic and tone (the engine guesses from the script if you don't; `series.type_pack` in brand.yaml
 sets a series default):
 
@@ -85,7 +85,7 @@ The whole picture is one cached segment: any change re-renders the full explaine
   school|factory|hospital, label}` (city = animated skyline; others = one landmark).
 Pick them from the script: if the voice says "baarish mein…", add rain; "metro station pe…", place station + train.
 
-## Sound design (automatic, license-free)
+## Sound design
 Every build adds sounds timed to the picture — no extra plan lines:
 - **UI**: title_card → boom, cards (code/chat/form/list/social/browser/phone/map/charts) → whoosh,
   notification → ding, terminal (`enter: type`) → typing, diagram edges → zip, counter → tick, end_card / icon /
@@ -96,7 +96,7 @@ Every build adds sounds timed to the picture — no extra plan lines:
 - Levels vs the voice: UI −18 dB, ambience −24, bed −19 (then ducked; about 22 LU under); the voice stays on top (tested ≤ 1.5 LU change).
 - Chat control: "sounds band karo" → `sound: {ui: false, ambience: false, bed: false}`; "music mat daalo" →
   `bed: false`; "thoda kam" → `level: -2`; one element → `sfx: off` or `sfx: <name>` (`rawcut sound list`).
-- All sounds are synthesized by rawcut (original, no license). A specific real sound (train horn, temple bell):
+- The default synth needs no third-party assets. Select `sound: {library: licensed}` for the [bundled recordings](studio.md#footage-and-audio). A specific real sound (train horn, temple bell):
   use licensed local audio for commercial work. For explicit personal use, `rawcut sound fetch "train horn"`
   uses the non-commercial Freesound API (`FREESOUND_API_KEY`, CC0 sounds only). T16 blocks these downloads
   for commercial projects. Ask the user to audition the mix.

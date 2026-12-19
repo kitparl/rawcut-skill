@@ -99,6 +99,8 @@ class Renderer:
         bgc = (self.tl["format"].get("background") or "#000000").lstrip("#")
         cm = clip.get("_in_matrix", "auto")
         sc = f"flags={self.flags}:in_color_matrix={cm}:out_color_matrix=bt709:out_range=tv"
+        if clip.get("preserve_alpha"):
+            bgc += "@0"
         if fit == "fit":
             s = min(W / sw, H / sh)
             return [f"scale={even(sw * s)}:{even(sh * s)}:{sc}", f"pad={W}:{H}:(ow-iw)/2:(oh-ih)/2:color=0x{bgc}"]
@@ -186,7 +188,7 @@ class Renderer:
                            "bg": self.tl["format"].get("background")})[:24]
 
     def segment(self, clip: dict, W: int, H: int, frames: int, *, radius_px: int = 0) -> Path:
-        alpha = radius_px > 0
+        alpha = radius_px > 0 or bool(clip.get("preserve_alpha"))
         key = self._seg_key(clip, W, H, frames, alpha)
         out = self.seg_dir / f"{key}.{'mov' if alpha or self.q['segment']['vcodec'] == 'prores_ks' else 'mp4'}"
         if out.exists() and out.stat().st_size > 0:
@@ -237,7 +239,9 @@ class Renderer:
         geo = self.geometry(clip, W, H, speed if not clip.get("speed_ramp") else speed)
         post = self.grade(clip) + self.punch(clip, frames, W, H) + ["setsar=1"]
         chain = ",".join(pre + geo + post)
-        if alpha:
+        if clip.get("preserve_alpha"):
+            graph = f"[0:v]{chain},format=yuva444p,{SETPARAMS}[out]"
+        elif alpha:
             mask = self._round_mask(W, H, radius_px)
             inputs += ["-loop", "1", "-i", str(mask)]
             graph = (f"[0:v]{chain},format=yuva444p,{SETPARAMS}[v];[1:v]format=gray,scale={W}:{H}[m];"

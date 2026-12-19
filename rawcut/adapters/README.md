@@ -14,7 +14,9 @@ and `tested` (evidence from the last `bin/rawcut-test` run). Status as built:
 | Remotion (`adapters/remotion`) | optional, not installed | see README there |
 | Blender (`adapters/blender`) | optional, not installed | see README there |
 | DaVinci Resolve API (`adapters/resolve`) | blocked | needs Resolve Studio running; use OTIO |
-| Generation APIs (`adapters/generation`) | not configured | needs explicit user authorization + key |
+| [fal image generation](generation/README.md) | opt-in, simulated API tests | Requires permission, budget, key and explicit execution |
+| [Vision and media](../workflows/studio.md) | optional | CLIP, PPHumanSeg, DeepFilterNet, Pexels, Pixabay |
+| [Post analytics](../workflows/studio.md#post-performance) | manual or read-only APIs | YouTube and Instagram |
 
 Adding an adapter: implement a probe in `scripts/rawcut/tools.py::capability_report`, a module that consumes
 the canonical timeline (never a new timeline format), a test in `tests/`, and document degraded modes here.

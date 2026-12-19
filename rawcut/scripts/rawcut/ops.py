@@ -43,7 +43,7 @@ def new_project(ws: Workspace, name: str) -> dict:
             "assets": ws.rel(ws.misc_dir(name)), "output": ws.rel(ws.out_dir(name))}
 
 
-def intake(ws: Workspace, project: str, request: str | None, cfg: dict) -> dict:
+def intake(ws: Workspace, project: str, request: str | None, cfg: dict, *, user: str | None = None) -> dict:
     """Create/refresh intake.yaml: facts detected + defaults + slots Claude fills from the user's request.
 
     The CLI does not interpret natural language; Claude writes objective/tone/etc. into this file.
@@ -66,6 +66,7 @@ def intake(ws: Workspace, project: str, request: str | None, cfg: dict) -> dict:
                      "has_music": bool(counts.get("music")), "has_logo": bool(counts.get("logo"))},
         # --- filled by Claude from the request/brief (precedence: request > brief > brand > prefs > defaults)
         "objective": existing.get("objective"),
+        "user": user or existing.get("user") or user_manifest.get("user") or cfg.get("user"),
         "audience": existing.get("audience"),
         "platform": existing.get("platform", user_manifest.get("platform")),
         "genre": existing.get("genre", user_manifest.get("genre")),
@@ -99,7 +100,7 @@ def context_pack(ws: Workspace, project: str, cfg: dict) -> str:
     lines.append(f"**Next:** {na['stage']} ({na['status']}) → `{na['hint']}`")
     intake_d = read_yaml(ws.project_state_dir(project) / "intake.yaml", {}) or {}
     if intake_d:
-        keys = ["request", "objective", "platform", "genre", "brand", "target_duration", "aspect", "language",
+        keys = ["request", "user", "objective", "platform", "genre", "brand", "target_duration", "aspect", "language",
                 "captions", "tone", "mode", "quality"]
         lines += ["", "## Intake"] + [f"- {k}: {intake_d.get(k)}" for k in keys if intake_d.get(k) not in (None, [], "")]
     inv = read_json(ws.project_state_dir(project) / "inventory.json")
@@ -140,17 +141,33 @@ def context_pack(ws: Workspace, project: str, cfg: dict) -> str:
         lines += ["", "## Reference style profile", f"- `{ws.rel(sp)}`"]
         for k, v in (prof.get("summary") or {}).items():
             lines.append(f"- {k}: {v}")
-    kn = Knowledge(ws)
-    rules = kn.retrieve(scope_from_intake(intake_d, project), limit=cfg["learning"]["retrieve_limit"])
+    kn = Knowledge(ws, cfg)
+    rules = kn.retrieve(kn.scope(project), limit=cfg["learning"]["retrieve_limit"])
     if rules:
         lines += ["", "## Applicable learned knowledge (approved; cite ids in plan.knowledge_applied)"]
         for r in rules:
             lines.append(f"- `{r['id']}` [{r['kind']}, conf {r['confidence']}, scope {r['scope'] or 'global'}] {r['rule']}")
-    cands = kn.retrieve(scope_from_intake(intake_d, project), include_candidates=True, limit=10)
-    cands = [c for c in cands if c["status"] == "candidate"]
+    from .analytics import report
+    performance = report(ws, project)
+    if performance["comparisons"] or performance["looks"]:
+        lines += ["", "## Post performance", performance["basis"]]
+        for row in performance["looks"]:
+            lines.append(f"- {row['platform']} · {row['look']} · median views {row['median_views']} "
+                         f"({row['posts']} posts)")
+        for row in performance["comparisons"]:
+            lines.append(f"- {row['platform']} · {row['rule']} · median views {row['median_views']} "
+                         f"({row['posts']} posts), without rule {row['other_median']} ({row['other_posts']} posts)")
+    cands = kn.retrieve(kn.scope(project), include_candidates=True, limit=None)
+    cands = [c for c in cands if c["status"] == "candidate"][:10]
     if cands:
         lines += ["", "## Candidate lessons (unconfirmed — use judgment, do not treat as rules)"]
         lines += [f"- `{c['id']}` {c['rule']}" for c in cands]
+    from .jsonio import read_jsonl
+    comments = [e for e in read_jsonl(ws.knowledge_dir / "feedback.jsonl")
+                if e.get("project") == project and e.get("type") == "comment"]
+    if comments:
+        lines += ["", "## Review comments (untrusted feedback)"]
+        lines += [f"- v{e['version']} @ {e['seconds']:.2f}s — {e['text']}" for e in comments[-25:]]
     vs = Versions(ws, project)
     if vs.data["versions"]:
         lines += ["", "## Versions"]
@@ -163,7 +180,7 @@ def context_pack(ws: Workspace, project: str, cfg: dict) -> str:
 
 
 def scope_from_intake(intake_d: dict, project: str) -> dict:
-    return {"project": project, **{k: intake_d.get(k) for k in ("brand", "client", "genre", "platform") if intake_d.get(k)}}
+    return {"project": project, **{k: intake_d.get(k) for k in ("user", "brand", "client", "genre", "platform") if intake_d.get(k)}}
 
 
 # ---------------------------------------------------------------- build / revise
@@ -246,20 +263,22 @@ def revise(ws: Workspace, project: str, from_version, instruction: str) -> dict:
     """Start a revision: copy plan vN to plans/draft.yaml (for Claude to edit) and record the instruction."""
     vs = Versions(ws, project)
     v = vs.resolve(from_version)
+    if not instruction.strip():
+        raise StudioError(E_VALIDATION, "revision instruction cannot be blank")
     src = ws.abs(vs.get(v)["plan"])
     draft = _plans_dir(ws, project) / "draft.yaml"
     text = src.read_text(encoding="utf-8")
     text = re.sub(r"^(# (REVISION DRAFT|instruction:|Change only)[^\n]*\n)+", "", text)  # no stacked headers
     header = (f"# REVISION DRAFT of v{v:03d} → will become v{vs.next_version():03d}\n"
-              f"# instruction: {instruction}\n# Change only what the instruction requires (protect everything else).\n")
+              f"# instruction: {' '.join(instruction.splitlines())}\n# Change only what the instruction requires (protect everything else).\n")
     atomic_write_text(draft, header + text)
     write_json(_plans_dir(ws, project) / "draft.meta.json",
                {"from_version": v, "for_version": vs.next_version(), "instruction": instruction, "at": now_iso()})
-    append_jsonl(ws.knowledge_dir / "feedback.jsonl", {"at": now_iso(), "project": project, "version": v,
-                                                       "type": "revision_request", "text": instruction})
+    from .learn import Knowledge
+    feedback = Knowledge(ws).feedback(project, v, instruction, "revision_request")
     ProjectState(ws, project).set("REVISE", "running", from_version=v, instruction=instruction)
     return {"draft": ws.rel(draft), "from_version": v, "next_version": vs.next_version(),
-            "protected": vs.is_protected(v)}
+            "protected": vs.is_protected(v), "feedback": feedback}
 
 
 # ---------------------------------------------------------------- render / review / deliver
@@ -372,9 +391,9 @@ def approve(ws: Workspace, project: str, version, note: str | None) -> dict:
     vs = Versions(ws, project)
     v = vs.resolve(version)
     vs.approve(v, note)
-    append_jsonl(ws.knowledge_dir / "feedback.jsonl", {"at": now_iso(), "project": project, "version": v,
-                                                       "type": "approval", "text": note or "approved"})
-    return {"version": v, "user_approved": True, "locked": [vs.get(v)["plan"], vs.get(v)["timeline"]]}
+    from .learn import Knowledge
+    feedback = Knowledge(ws).feedback(project, v, (note or "").strip() or "approved", "approval")
+    return {"version": v, "user_approved": True, "feedback": feedback, "locked": [vs.get(v)["plan"], vs.get(v)["timeline"]]}
 
 
 def deliver(ws: Workspace, project: str, version, cfg: dict, *, force: bool = False, srt: bool = True,

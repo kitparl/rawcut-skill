@@ -5,7 +5,7 @@ from ..config import skill_path
 from ..errors import E_VALIDATION, StudioError
 from ..jsonio import read_yaml
 
-THEMES = ("mono-dot", "neon-hud")
+THEMES = ("mono-dot", "neon-hud", "sunset", "blueprint", "orchid")
 
 
 def load_brand(ws) -> dict:

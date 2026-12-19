@@ -24,6 +24,16 @@ For automatic stock footage and images, sign in to [Pixabay](https://pixabay.com
 `bin/rawcut doctor` shows availability. Without a key, editing still works with local media and graphics.
 See [automatic selection and license table format](workflows/edit.md#automatic-stock).
 
+## Review and production tools
+
+See the [command guide](workflows/studio.md) for setup, examples, privacy and limitations.
+
+- Start a timestamped video review with `bin/rawcut review -p Project_A --serve`. Open the printed link.
+- Set a preference profile with `intake --user NAME`. Feedback proposes rules and approved thresholds become QC warnings.
+- Use `setup.sh --vision` for local semantic footage search and speaker cutouts. Use `setup.sh --denoise` for DeepFilterNet.
+- Run `bin/rawcut sound library` to browse licensed recordings and `bin/rawcut presets` to see themes.
+- Optional integrations include Pexels, Instagram and YouTube metrics, and [budgeted image generation](adapters/generation/README.md).
+
 ## The workspace
 ```
 Video_Editing_Workspace/
@@ -61,11 +71,11 @@ Originals are never modified. Versions are never overwritten. Spaces, Unicode an
 ## CLI (deterministic engine)
 `bin/rawcut --help` — doctor, init, new-project, ingest, analyze, reference, intake, context, autoplan, build,
 validate, render, review, revise, diff, timeline, approve, deliver, status/resume, presets, fonts,
-motion-preview, stock, sound, tts, learn …. The CLI never pretends to do creative reasoning; plans come from Claude (or the
+motion-preview, stock, sound, vfx, analytics, generate, tts, learn …. The CLI never pretends to do creative reasoning; plans come from Claude (or the
 clearly-labelled heuristic `autoplan`).
 
 ## Tests
-`bin/rawcut-test` (all, ~80 s) · `bin/rawcut-test -m "not integration"` (unit, ~3 s). Integration tests
+`bin/rawcut-test` runs the Python suite. `node tests/review_client.mjs` tests review interactions with a simulated DOM. Integration tests
 generate original synthetic media, render real files and assert measured properties (loudness, peaks, sizes,
 frame rates, glyph coverage, OTIO roundtrip, determinism).
 

@@ -1,3 +1,4 @@
+import {contrastInk} from '../themes';
 import React from 'react';
 import type {ElementComponent} from './contract';
 import {stack} from '../themes';
@@ -11,7 +12,7 @@ export const Notification: ElementComponent = ({props, theme, unit, tIn}) => (
       borderRadius: 34 * unit, backgroundColor: theme.name === 'neon-hud' ? 'rgba(14,40,26,0.92)' : 'rgba(28,28,30,0.96)'}}>
       <div style={{width: 74 * unit, height: 74 * unit, borderRadius: 18 * unit, flexShrink: 0, backgroundColor: theme.accent,
         display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: stack(theme, 'display'), fontWeight: 700,
-        fontSize: 36 * unit, color: theme.name === 'neon-hud' ? '#03140A' : '#FFF'}}>
+        fontSize: 36 * unit, color: contrastInk(theme.accent)}}>
         {String(props.app ?? props.title ?? '?').trim().charAt(0).toUpperCase()}
       </div>
       <div style={{flex: 1, minWidth: 0}}>

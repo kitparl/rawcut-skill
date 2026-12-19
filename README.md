@@ -20,4 +20,4 @@ brew install ffmpeg-full fribidi && cd rawcut && ./setup.sh && cd .. && ./instal
 # put footage in Video_Editing_Workspace/01_RAW_CLIPS/Project_A/, then ask Claude:
 #   "Make a premium 30-second reel from Project_A. Hindi captions, clean typography."
 ```
-Details: `rawcut/README.md`. Status: `BUILD_STATUS.md`.
+See [setup](rawcut/README.md), the [review and production guide](rawcut/workflows/studio.md) and [test status](BUILD_STATUS.md).

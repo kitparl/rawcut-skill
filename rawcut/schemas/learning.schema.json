@@ -90,6 +90,15 @@
         "null"
       ]
     },
+    "check": {
+      "type": ["object", "null"],
+      "required": ["metric", "value"],
+      "properties": {
+        "metric": {"enum": ["min_text_px", "min_title_s", "max_shot_s", "max_duration_s", "max_music_db", "min_fill_pct", "max_caption_cps"]},
+        "value": {"type": "number"}
+      },
+      "additionalProperties": false
+    },
     "metrics": {
       "type": "object"
     },

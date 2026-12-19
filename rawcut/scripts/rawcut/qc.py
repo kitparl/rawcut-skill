@@ -49,6 +49,38 @@ def _detect(out: Path, black: bool = True) -> dict:
             "silence": [[s, se[i] if i < len(se) else None] for i, s in enumerate(ss)]}
 
 
+def frame_coverage(out: Path, duration: float, threshold: float = 6.0, *, explainer=False) -> dict:
+    """Estimate visible detail in a 16×16 grid. Gradients and flat cards have few high-contrast tiles."""
+    import numpy as np
+    rate = min(4.0, 3600 / max(1, duration))
+    result = proc.run([tools.ffmpeg_path(), "-v", "error", "-i", str(out), "-vf",
+                       f"fps={rate},scale=128:128:flags=area,format=gray", "-f", "rawvideo", "-"],
+                      timeout=1800, check=False)
+    n = len(result.stdout) // (128 * 128)
+    if result.returncode or not n:
+        return {"samples": 0, "ranges": [], "p10_pct": None}
+    frames = np.frombuffer(result.stdout, dtype=np.uint8, count=n * 128 * 128).reshape(n, 16, 8, 16, 8)
+    detailed = np.ptp(frames, axis=(2, 4)) >= 32
+    pct = detailed.mean(axis=(1, 2)) * 100
+    # Headings and karaoke alone can exceed the full-frame threshold on an otherwise blank scene.
+    centre = detailed[:, 4:11].mean(axis=(1, 2)) * 100
+    low = pct < threshold
+    if explainer:
+        low |= centre < threshold / 2
+    ranges = []
+    start = None
+    for i, sparse in enumerate([*low, False]):
+        if sparse and start is None:
+            start = i
+        elif not sparse and start is not None:
+            if (i - start) / rate >= 0.75:
+                ranges.append({"start": round(start / rate, 2), "end": round(min(duration, i / rate), 2),
+                               "mean_pct": round(float(pct[start:i].mean()), 1),
+                               "centre_pct": round(float(centre[start:i].mean()), 1)})
+            start = None
+    return {"samples": n, "ranges": ranges, "p10_pct": round(float(np.percentile(pct, 10)), 2)}
+
+
 def _overlap(a0, a1, b0, b1) -> float:
     return max(0.0, min(a1, b1) - max(a0, b0))
 
@@ -254,6 +286,14 @@ def technical_qc(ws, project: str, tl: dict, out: Path, render_report: dict | No
     if v1 and v1[0]["type"] == "explainer":
         from .explainer.qc import explainer_checks
         ck.items += explainer_checks(v1[0]["props"], cfg)
+    from .rules import learned_checks
+    threshold = float(cfg["review"].get("min_detail_pct", 6))
+    is_explainer = bool(v1 and v1[0]["type"] == "explainer")
+    coverage = frame_coverage(out, dur, threshold, explainer=is_explainer)
+    ck.add("G07", "sparse or empty frames", "warn" if coverage["ranges"] or not coverage["samples"] else "pass",
+           "minor", coverage, f">= {threshold:g}% detailed tiles" + (f", centre >= {threshold/2:g}%" if is_explainer else ""),
+           "Review intervals of at least 0.75 s with little visible detail. Intentional negative space is OK.")
+    learned_checks(ck, ws, project, tl, render_report, coverage["p10_pct"])
     po = plan_output or {}
     if po.get("max_duration"):
         ck.add("D01", "within max duration", "pass" if dur <= float(po["max_duration"]) + 1e-6 else "fail", "major",
@@ -298,7 +338,7 @@ def review_packet(ws, project: str, tl: dict, out: Path, version: int, *, frames
                                                tile_h=th // 2 if vertical else th // 2,
                                                title=f"{project} v{version:03d} — overview ({dur:.1f}s)"))
     if dense:
-        ev = [(s["at"], f"shot {s['number']} Pixabay {s['id']}") for s in shots]
+        ev = [(s["at"], f"shot {s['number']} {s.get('source', 'pixabay').title()} {s['id']}") for s in shots]
         for i, c in enumerate(tl["tracks"]["video"][1:], 1):
             cut = T.frames_to_sec(c["tl_in"], fps)
             tr = c.get("transition_in")

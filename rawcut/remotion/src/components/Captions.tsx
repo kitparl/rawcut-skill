@@ -1,3 +1,4 @@
+import {contrastInk} from '../themes';
 import React from 'react';
 import {useCurrentFrame, useVideoConfig} from 'remotion';
 import type {Box, CaptionCue} from '../types';
@@ -39,12 +40,13 @@ export const Captions: React.FC<{theme: Theme; band?: Box | null; cues: CaptionC
 
   const bandW = band.w * width;
   const big = pack.caption === 'pop' || pack.caption === 'slam';
-  let size = width * 0.05 * pack.sizeMul * (big ? 1.5 : 1);
+  let size = Math.min(width * 0.058 * pack.sizeMul * (big ? 1.55 : 1),
+    band.h * height / (big ? 1.2 : 2.55));
   if (big) {
     const chars = fit.map((i) => words[i].text).join(' ').length;
     size = Math.min(size, (bandW * 0.94) / (Math.max(1, chars) * pack.charW));
   }
-  const onPill = theme.name === 'neon-hud' ? '#03140A' : '#FFFFFF';
+  const onPill = contrastInk(theme.accent);
 
   const renderWord = (w: Word, i: number) => {
     const spoken = frame >= w.inF;
@@ -71,6 +73,7 @@ export const Captions: React.FC<{theme: Theme; band?: Box | null; cues: CaptionC
       if (isCur) {
         s.backgroundColor = theme.accent;
         s.color = onPill;
+        s.textShadow = 'none';
         transform = `scale(${0.85 + 0.15 * p})`;
       }
     }

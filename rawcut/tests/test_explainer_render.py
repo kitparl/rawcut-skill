@@ -148,12 +148,15 @@ def _scene_props(theme: str, title: str = "Race condition", state: str = "proble
             "safe": {"x": 0.06, "y": 0.11, "w": 0.81, "h": 0.68}, "illustrative_labels": []}
 
 
-@pytest.mark.parametrize("theme", ["mono-dot", "neon-hud"])
+@pytest.mark.parametrize("theme", ["mono-dot", "neon-hud", "orchid", "blueprint", "sunset"])
 def test_scene_stills_render(theme, tmp_path):
     from rawcut.explainer.remotion import render_still
-    f = render_still(_scene_props(theme), tmp_path / f"{theme}.png", frame=30, scale=0.5)
+    props = _scene_props(theme)
+    props["scenes"][0]["heroUntil"] = 60
+    f = render_still(props, tmp_path / f"{theme}.png", frame=30, scale=0.5)
     a = np.asarray(Image.open(f).convert("L"), dtype=np.float32)
     assert a.shape == (960, 540) and a.std() > 5
+    assert (a[270:570] > 128).sum() > 1000
 
 
 def test_progress_line_only_on_request(tmp_path):

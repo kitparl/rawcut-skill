@@ -1,6 +1,6 @@
 ---
 name: rawcut
-description: Autonomous video editing and production studio. Turns raw footage, reference videos and short briefs into finished, rendered videos (reels, shorts, YouTube, ads, explainers, talking-heads, pure typography / motion-graphics films) with real cuts, Pixabay B-roll, license reports, transitions, reframing, kinetic typography, Hindi/English captions, music + ducking, loudness, color, QC review, revisions and editable handoff (OTIO/EDL); learns from feedback across projects. Use when the user asks to edit, cut, assemble, caption, reframe, grade, mix, render, review or revise a video; make a reel/short/typography video; analyze footage or reference style; or work with a Video_Editing_Workspace (01_RAW_CLIPS, 02_REFERENCE_VIDEOS, 03_MISC_ASSETS, 04_OUTPUT).
+description: Autonomous video editing and production studio. Turns raw footage, reference videos and short briefs into finished, rendered videos (reels, shorts, YouTube, ads, explainers, talking-heads, pure typography / motion-graphics films) with real cuts, local semantic search, Pixabay and Pexels B-roll, license reports, transitions, reframing, kinetic typography, Hindi/English captions, music + ducking, loudness, color, QC review, revisions and editable handoff (OTIO/EDL); learns from feedback across projects. Use when the user asks to edit, cut, assemble, caption, reframe, grade, mix, render, review or revise a video; make a reel/short/typography video; analyze footage or reference style; or work with a Video_Editing_Workspace (01_RAW_CLIPS, 02_REFERENCE_VIDEOS, 03_MISC_ASSETS, 04_OUTPUT).
 ---
 
 # rawcut — video studio skill
@@ -18,8 +18,9 @@ If `doctor` says not ready → read `README.md#setup` and run `setup.sh` (ask be
 Workspace: `$R init --workspace <path>` once; afterwards it is found automatically (or set `RAWCUT_WORKSPACE`).
 
 The engine runs locally with ffmpeg (Homebrew ffmpeg-full recommended) and the Python venv from
-`setup.sh`. Tested on macOS arm64. Optional Pixabay searches send only search parameters and the API key.
-Keep `PIXABAY_API_KEY` in the environment and never echo it.
+`setup.sh`. Tested on macOS arm64. Local CLIP and speaker masking use `setup.sh --vision`. Remote stock searches send the query and filters.
+Keep all service keys in the environment. Never echo them. Consult [production tools](workflows/studio.md)
+for setup, browser review, user profiles, licensed sound, VFX, analytics and optional generation.
 
 ## Golden path (production job)
 
@@ -36,7 +37,7 @@ Keep `PIXABAY_API_KEY` in the environment and never echo it.
 | 9 | Review | `$R review -p P` → fix technical FAILs → **look at overview/events images** → write rubric YAML → `$R review -p P --record <yaml>` | `workflows/review.md`, `modules/quality-assurance.md` |
 | 10 | Revise (≤3 loops) | `$R revise -p P --from N --instruction "…"` → edit `plans/draft.yaml` minimally → build → render → review | `workflows/revise.md` |
 | 11 | Final | `$R render -p P` (quality from intake; premium default) → `$R review -p P` → `$R deliver -p P --version N` | `modules/platform-delivery.md` |
-| 12 | Learn | Store feedback, propose scoped lessons, cite applied knowledge in the next plan | `workflows/learn.md` |
+| 12 | Learn | Review automatic proposals, confirm scope, cite applied knowledge in the next plan | `workflows/learn.md` |
 
 Simple asks get a compact path (e.g. "add Hindi captions to v3" = revise → build → render → review). Don't run a heavy pipeline for a 10-second trim; don't make the user fill questionnaires.
 
@@ -56,6 +57,7 @@ Simple asks get a compact path (e.g. "add Hindi captions to v3" = revise → bui
 | Reframe 16:9↔9:16, PiP, split screen, stabilize | `modules/vfx-and-compositing.md` |
 | Platform specs, exports, NLE handoff | `modules/platform-delivery.md` |
 | "Analyze only" / editing plan without rendering (sections A–H) | `modules/story-and-retention.md#analyze-mode-output` |
+| Browser feedback, licensed library, speaker cutout, tracking, post performance | `workflows/studio.md` |
 | Stock footage or images, cutaways over VO | `workflows/edit.md#automatic-stock` |
 | Missing assets, generation, TTS placeholders | `modules/vfx-and-compositing.md#missing-assets` |
 | Multiple deliverables / batch / alternates | `modules/orchestration.md` |
@@ -73,9 +75,9 @@ Quality: `draft` (fast, ½-res, light review) · `standard` · `premium` (defaul
 - **User approval is explicit only.** Run `$R approve` only when the user says so in words. Delivery ≠ approval.
 - **Non-destructive.** Originals are never modified; versions are immutable; approved versions are locked; outputs never overwritten.
 - **Stock is automatic.** Split the VO into visual beats. Try 1–3 short English searches per beat, view the
-  numbered Pixabay sheets, fetch the best relevant unused shot and anchor it to the word in `overlays`.
+  numbered local, Pixabay or Pexels sheets, fetch the best relevant unused shot and anchor it to the word in `overlays`.
   Build without waiting for shot approval. Show numbered choices with query, ID and reason at review.
-  Use own assets or graphics when nothing fits. Follow `workflows/edit.md#automatic-stock`.
+  Use own assets or graphics when nothing fits. Preserve credits. Follow `workflows/edit.md#automatic-stock`.
 - **Rights.** Default to `rights: commercial` for every genre. Only use `personal` for explicitly personal work.
   Free Freesound API downloads fail commercial QC even for CC0 sounds. Deliver the license report, credits
   and CSV alongside the master in `Final/vNNN/`.

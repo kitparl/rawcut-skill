@@ -58,14 +58,14 @@ def shots(ws, tl: dict) -> list[dict]:
         if not path:
             continue
         info = licenses.resolve(ws, path, clip.get("type", "graphic"))
-        if info["source"] != "pixabay":
+        if info["source"] not in ("pixabay", "pexels"):
             continue
         asset_id = info.get("id")
-        if asset_id is not None and asset_id in used:
-            raise StudioError(E_VALIDATION, f"Pixabay ID {asset_id} appears more than once",
+        if asset_id is not None and (info["source"], asset_id) in used:
+            raise StudioError(E_VALIDATION, f"{info['source'].title()} ID {asset_id} appears more than once",
                               "pick a different shot or use motion graphics")
-        used.add(asset_id)
-        result.append({"number": len(result) + 1, "query": selections.get(path, info.get("query")),
+        used.add((info["source"], asset_id))
+        result.append({"source": info["source"], "number": len(result) + 1, "query": selections.get(path, info.get("query")),
                        "id": asset_id, "why": clip.get("note"), "clip": clip["id"], "path": path,
                        "at": timeline.frames_to_sec(clip["tl_in"], fps), "pageURL": info["pageURL"]})
     return result

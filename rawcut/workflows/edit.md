@@ -14,6 +14,11 @@ Write plans to `.studio/projects/P/plans/draft.yaml` (inside the workspace — r
 
 ## Automatic stock
 
+Start with `$R stock search "visual description" -p P --source local` for semantic matches in available
+footage. Use the path and sampled time directly. [Pexels](https://www.pexels.com/api/documentation/)
+accepts `--source pexels` for search and fetch with `PEXELS_API_KEY`. Limit pages to 80 results and show
+the Pexels link and photographer with selections. See [footage search](studio.md#footage-and-audio).
+
 1. Split the transcript into visual beats. Mark each word onset, end and the action the viewer needs to see.
 2. For each gap, write 1–3 short English queries capturing the Hinglish meaning. For “Dilli mein baarish
    ke baad traffic ruk gaya”, try “Delhi traffic monsoon” and “Delhi flooded road”. Include specific places.
@@ -21,8 +26,8 @@ Write plans to `.studio/projects/P/plans/draft.yaml` (inside the workspace — r
 3. Run `$R stock search "Delhi traffic monsoon" -p P --type video --min-duration 2.4`. Open the returned PNG.
    Compare numbered candidates for meaning, orientation, usable length ≥ beat and quality. Skip missing
    previews, wrong locations, logos, watermarks and identifiable faces in sensitive contexts. Avoid misleading
-   associations and political uses. Check third-party permissions. Never repeat a Pixabay ID in one video
-   or place near-identical shots together. Show Pixabay as the source when displaying results.
+   associations and political uses. Check third-party permissions. Never repeat a provider ID in one video
+   or place near-identical shots together. Show the provider and creator when displaying results.
 4. Run `$R stock fetch <id> -p P --type video` for the winner. Use its returned local path. For stills, use
    `--type image` on both commands. Check the fetched media and reframe with `fit` and numeric `focus`.
    Build immediately without asking for a shortlist decision. Example with a transcribed VO or dialogue track
@@ -40,15 +45,15 @@ Write plans to `.studio/projects/P/plans/draft.yaml` (inside the workspace — r
    ```
 
    Use `word:baarish#2` for a repeated word or `@hook+1.2` for a measured onset relative to a clip.
-5. At review, open `stock_shots.json` in the review packet and show each shot number, query, Pixabay ID and
+5. At review, open `stock_shots.json` in the review packet and show each shot number, query, provider and ID and
    reason. For “change shot 3”, use `revise`, replace that clip, keep the timing and review the new version.
 6. If the key is absent or no candidate fits, use the creator's footage or motion graphics. Never substitute
    unrelated footage or present illustrative stock as evidence of a specific event.
 
-The optional key comes only from `PIXABAY_API_KEY` ([get a key](https://pixabay.com/api/docs/)).
+The default Pixabay key comes only from `PIXABAY_API_KEY` ([get a key](https://pixabay.com/api/docs/)).
 Use `-p P` consistently. Orientation follows the draft output or intake. Override with
 `--orientation vertical|horizontal|any`. Use `--min-width`, `--min-height` and `--per-page 3..200` as needed.
-SafeSearch is always on. Search responses are cached for 24 hours. A filtered page can be empty.
+Pixabay SafeSearch is always on. Search responses are cached for 24 hours. A filtered page can be empty.
 
 ## Asset rights
 

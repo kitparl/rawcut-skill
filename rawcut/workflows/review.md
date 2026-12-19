@@ -5,6 +5,9 @@ $R review -p P [--version N]              # technical QC on the latest render + 
 $R review -p P --version N --record review.yaml
 ```
 
+Use `$R review -p P --version N --serve` to [review in a browser](studio.md#comment-on-a-render).
+Check G07 sparse ranges and L-… approved rule warnings against the intended edit. Both are advisory.
+
 ## 1. Technical QC (measured; blocks delivery on critical/major fails)
 T01 file · T02 size · T03 fps · T04 duration · T05 codecs · T06 audio format · T07 BT.709 tags · T08 full decode ·
 T09 unintended black (dips/dark cards excluded) · T10 frozen footage (source-static excluded) · T11 integrated

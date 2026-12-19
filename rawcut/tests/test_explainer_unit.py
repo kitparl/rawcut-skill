@@ -168,6 +168,7 @@ def test_scene_bounds_and_defaults():
     assert (s1["transition"], s2["transition"]) == ("cut", "push")
     assert p["theme"] == "neon-hud" and (p["fps"], p["width"], p["height"]) == (30, 1080, 1920)
     db = s1["elements"][0]
+    assert s1["heroUntil"] == db["inF"] and "heroUntil" not in s2
     assert (db["inF"], db["outF"]) == (65, s1["to"]) and db["enter"] and db["exit"]
     assert s2["elements"][0]["inF"] == s2["from"]
     b = db["box"]

@@ -8,10 +8,12 @@ user preferences may be saved directly as approved with the right scope.
 """
 from __future__ import annotations
 
+import secrets
 import shutil
 import time
 from pathlib import Path
 
+from .rules import infer_check, parse_check, propose
 from .errors import E_NOT_FOUND, E_VALIDATION, StudioError
 from .jsonio import append_jsonl, atomic_write_text, now_iso, read_json, read_jsonl, read_yaml, write_json, write_yaml
 
@@ -28,9 +30,20 @@ class Knowledge:
         self.ws = ws
         self.dir = ws.knowledge_dir
         self.dir.mkdir(parents=True, exist_ok=True)
-        lc = (cfg or {}).get("learning") or {}
+        from .config import load
+        self.cfg = cfg or load(ws)
+        lc = self.cfg.get("learning") or {}
         self.min_evidence = int(lc.get("promote_min_evidence", 2))
         self.min_projects = int(lc.get("promote_min_projects", 2))
+
+    def scope(self, project):
+        from .ops import scope_from_intake
+        state = self.ws.project_state_dir(project)
+        manifest = read_yaml(self.ws.safe_path(self.ws.raw_dir(project) / "project.yaml"), {})
+        intake = read_yaml(self.ws.safe_path(state / "intake.yaml"), {})
+        data = {**manifest, **intake}
+        data["user"] = intake.get("user") or manifest.get("user") or self.cfg.get("user")
+        return scope_from_intake(data, project)
 
     # ------------------------------------------------------------ storage
     def _dir_for(self, rec: dict) -> Path:
@@ -80,7 +93,7 @@ class Knowledge:
     # ------------------------------------------------------------ mutations
     def add(self, *, kind: str, category: str, rule: str, observation: str = "", scope: dict | None = None,
             evidence: list | None = None, confidence: float | None = None, confirmed: bool = False,
-            source: dict | None = None) -> dict:
+            source: dict | None = None, check: str | None = None) -> dict:
         if kind not in KINDS:
             raise StudioError(E_VALIDATION, f"kind must be one of {sorted(KINDS)}")
         if category not in CATEGORY_DIRS:
@@ -92,8 +105,9 @@ class Knowledge:
             raise StudioError(E_VALIDATION, "project_constraint needs scope project=<name>")
         ev = [_norm_ev(e) for e in (evidence or [])]
         status = "approved" if (kind == "explicit_preference" and confirmed) or kind == "project_constraint" else "candidate"
-        rid = f"kr_{time.strftime('%Y%m%d')}_{abs(hash((rule, str(scope), time.time_ns()))) % 16**6:06x}"
+        rid = f"kr_{time.strftime('%Y%m%d')}_{secrets.token_hex(6)}"
         rec = {"id": rid, "created": now_iso(), "kind": kind, "category": category, "scope": scope,
+               "check": parse_check(check) if check else infer_check(rule),
                "observation": observation, "rule": rule.strip(), "evidence": ev, "counterexamples": [],
                "confidence": round(confidence if confidence is not None else _conf(len(ev), 0, confirmed), 3),
                "status": status, "confirmed_by_user": bool(confirmed), "source": source or {},
@@ -141,12 +155,19 @@ class Knowledge:
         return self._mutate(rid, "retire", f)
 
     def edit(self, rid: str, **fields) -> dict:
+        check = fields.pop("check", None)
         allowed = {"rule", "observation", "scope", "category", "confidence", "kind"}
+        if fields.get("rule") is not None and not fields["rule"].strip():
+            raise StudioError(E_VALIDATION, "rule text required")
         bad = set(fields) - allowed
         if bad:
             raise StudioError(E_VALIDATION, f"cannot edit {sorted(bad)}")
 
         def f(r):
+            if fields.get("scope") is not None and r["kind"] == "project_constraint" and not fields["scope"].get("project"):
+                raise StudioError(E_VALIDATION, "project_constraint needs a project")
+            if check is not None or fields.get("rule") is not None:
+                r["check"] = parse_check(check) if check is not None else infer_check(fields["rule"])
             for k, v in fields.items():
                 if v is not None:
                     r[k] = v
@@ -167,24 +188,41 @@ class Knowledge:
 
     def mark_applied(self, rid: str, project: str, version: int) -> None:
         try:
-            def f(r):
-                r["metrics"]["applied"] = r["metrics"].get("applied", 0) + 1
-                r["applications"] = (r.get("applications") or [])[-49:] + [{"project": project, "version": version,
-                                                                              "at": now_iso()}]
-            self._mutate(rid, "applied", f)
-        except StudioError:
-            pass
+            rec = self.get(rid)
+        except StudioError as exc:
+            if exc.code == E_NOT_FOUND:
+                return
+            raise
+        if any(a["project"] == project and a["version"] == version for a in rec.get("applications", [])):
+            return
+        scope = self.scope(project)
+        if rec["status"] != "approved" or any(scope.get(k) != v for k, v in rec["scope"].items()):
+            return
+
+        def apply(r):
+            r["metrics"]["applied"] += 1
+            r["applications"].append({"project": project, "version": version, "at": now_iso()})
+        self._mutate(rid, "applied", apply)
 
     def record_outcome(self, project: str, version: int, accepted: bool) -> list[str]:
-        """Attribute an approval/revision outcome to records applied in that version."""
+        """One verdict per applied rule/version. Repeated clicks cannot inflate its score."""
         touched = []
+        key = "accepted" if accepted else "revised_after_apply"
         for r in self.all():
-            if any(a["project"] == project and a["version"] == version for a in r.get("applications") or []):
-                def f(x):
-                    key = "accepted" if accepted else "revised_after_apply"
-                    x["metrics"][key] = x["metrics"].get(key, 0) + 1
-                self._mutate(r["id"], "outcome", f)
+            for i, app in enumerate(r.get("applications", [])):
+                if (app["project"], app["version"]) != (project, version) or app.get("outcome") == key:
+                    continue
+
+                def score(x):
+                    m = x["metrics"]
+                    if app.get("outcome"):
+                        m[app["outcome"]] -= 1
+                    x["applications"][i]["outcome"] = key
+                    m[key] += 1
+                    m["acceptance_rate"] = round(m["accepted"] / (m["accepted"] + m["revised_after_apply"]), 3)
+                self._mutate(r["id"], "outcome", score)
                 touched.append(r["id"])
+                break
         return touched
 
     # ------------------------------------------------------------ lifecycle automation
@@ -206,8 +244,10 @@ class Knowledge:
         return {"promoted": promoted, "flagged_needs_review": flagged}
 
     # ------------------------------------------------------------ retrieval
-    def retrieve(self, scope: dict, *, include_candidates: bool = False, limit: int = 25) -> list[dict]:
+    def retrieve(self, scope: dict, *, include_candidates: bool = False, limit: int | None = 25) -> list[dict]:
         scope = {k: v for k, v in (scope or {}).items() if v}
+        if self.cfg.get("user"):
+            scope.setdefault("user", self.cfg["user"])
         res = []
         for r in self.all():
             if r["status"] == "retired" or (r["status"] in ("candidate", "needs_review") and not include_candidates):
@@ -215,13 +255,36 @@ class Knowledge:
             rs = r.get("scope") or {}
             if all(scope.get(k) == v for k, v in rs.items()):
                 res.append(r)
-        res.sort(key=lambda r: (-len(r.get("scope") or {}), r["status"] != "approved", -r["confidence"]))
-        return [{k: r[k] for k in ("id", "kind", "category", "scope", "rule", "confidence", "status")} for r in res[:limit]]
+        res.sort(key=lambda r: (-len(r.get("scope") or {}), r["status"] != "approved",
+                                -r.get("metrics", {}).get("acceptance_rate", 0.5), -r["confidence"]))
+        return [{k: r.get(k) for k in ("id", "kind", "category", "scope", "rule", "confidence", "status",
+                                        "check", "metrics")} for r in res[:limit]]
 
     # ------------------------------------------------------------ feedback + stats
-    def feedback(self, project: str, version: int | None, text: str, kind: str = "feedback") -> dict:
-        rec = {"id": f"fb_{time.strftime('%Y%m%d%H%M%S')}_{abs(hash(text)) % 4096:03x}", "at": now_iso(),
-               "project": project, "version": version, "type": kind, "text": text}
+    def feedback(self, project: str, version: int | None, text: str, kind: str = "feedback", *,
+                 seconds: float | None = None, render: str | None = None) -> dict:
+        if not text.strip():
+            raise StudioError(E_VALIDATION, "feedback cannot be blank")
+        rec = {"id": f"fb_{secrets.token_hex(8)}", "at": now_iso(), "project": project, "version": version,
+               "type": kind, "text": text, "seconds": seconds, "render": render}
+        category, rule = propose(text.strip(), kind)
+        if version is not None and kind == "approval" and text.casefold().strip(" .!") in ("approved", "ok", "yes", "good"):
+            rule = f"Use {project} v{version} as the approved reference for future edits of this project."
+        # A local edit is not general permission to change other projects.
+        scope = self.scope(project)
+        evidence = {k: rec[k] for k in ("project", "version", "at", "seconds", "render")}
+        evidence["feedback_id"] = rec["id"]
+        match = next((r for r in self.all() if r["status"] == "candidate" and r["scope"] == scope
+                      and r["rule"] == rule and r["category"] == category), None)
+        if match:
+            candidate = self.add_evidence(match["id"], evidence)
+        else:
+            candidate = self.add(kind="inferred_preference", category=category, scope=scope, rule=rule,
+                                 evidence=[evidence], observation=text, source=evidence)
+        rec["proposal_id"] = candidate["id"]
+        rec["scored"] = []
+        if version is not None and kind in ("approval", "rejection", "revision_request"):
+            rec["scored"] = self.record_outcome(project, version, kind == "approval")
         append_jsonl(self.dir / "feedback.jsonl", rec)
         return rec
 
@@ -253,7 +316,7 @@ class Knowledge:
             per[p] = {"versions": n, "revisions": revs, "approved_versions": appr, "delivered_versions": deliv,
                       "qc_reports": len(qc_reports), "qc_failed": qc_fail}
             tot_versions += n
-            tot_approved += appr
+            tot_approved += sum(1 for v in vers if v["flags"].get("delivered") and v["flags"].get("user_approved"))
             tot_delivered += deliv
             tot_final_qc += len(qc_reports)
             tot_qc_fail += qc_fail
@@ -267,6 +330,7 @@ class Knowledge:
             "knowledge": {s: sum(1 for r in recs if r["status"] == s) for s in sorted(STATUSES)},
             "rules_applied": sum((r.get("metrics") or {}).get("applied", 0) for r in recs),
             "feedback_events": len(read_jsonl(self.dir / "feedback.jsonl")),
+            "post_snapshots": len(read_jsonl(self.dir / "analytics.jsonl")),
             "open_tool_issues": sum(1 for x in read_jsonl(self.dir / "mistakes_and_fixes.jsonl") if x.get("status") == "open"),
         }
 
@@ -279,6 +343,7 @@ class Knowledge:
     def export(self, out: Path) -> Path:
         data = {"exported_at": now_iso(), "records": [{k: v for k, v in r.items() if k != "_file"} for r in self.all()],
                 "feedback": read_jsonl(self.dir / "feedback.jsonl"),
+                "analytics": read_jsonl(self.dir / "analytics.jsonl"),
                 "mistakes_and_fixes": read_jsonl(self.dir / "mistakes_and_fixes.jsonl")}
         write_json(out, data)
         return out

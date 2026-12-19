@@ -173,7 +173,7 @@ def cmd_intake(args):
     from .ops import intake
     ws = _ws(args)
     p = _proj(ws, args)
-    r = intake(ws, p, args.request, C.load(ws))
+    r = intake(ws, p, args.request, C.load(ws), user=args.user)
     _out(args, r, f"intake file: {r['intake']}  (fill objective/platform/tone/etc. from the request, then continue)")
 
 
@@ -244,6 +244,9 @@ def cmd_review(args):
     ws = _ws(args)
     p = _proj(ws, args)
     cfg = C.load(ws)
+    if args.serve:
+        from .review_server import serve
+        return serve(ws, p, args.version, args.render, args.port)
     if args.record:
         r = record_review(ws, p, args.version, args.record, cfg)
         return _out(args, r, f"review recorded: mean {r['mean']} creative_pass={r['creative_pass']} "
@@ -259,10 +262,10 @@ def cmd_review(args):
     lines.append("  review images (LOOK at these before scoring):")
     lines += [f"    {k}: {v}" for k, v in pk.items() if k not in ("dir", "stock_shots")]
     if pk.get("stock_shots"):
-        lines.append(f"  Pixabay shots: {pk['stock_shots']}")
+        lines.append(f"  Stock shots: {pk['stock_shots']}")
         for shot in read_json(ws.abs(pk["stock_shots"])):
             lines.append(f"    shot {shot['number']} · {shot['query'] or 'direct lookup'} · "
-                         f"ID {shot['id']} · {shot['why'] or 'no note'}")
+                         f"{shot.get('source', 'pixabay').title()} ID {shot['id']} · {shot['why'] or 'no note'}")
     lines.append("next: write a review YAML (templates/delivery/review_template.yaml) and run review --record <file>")
     _out(args, qc, "\n".join(lines))
 
@@ -273,7 +276,7 @@ def cmd_revise(args):
     p = _proj(ws, args)
     r = revise(ws, p, args.from_version, args.instruction)
     _out(args, r, f"revision draft: {r['draft']} (from v{r['from_version']:03d} → v{r['next_version']:03d})\n"
-                  f"edit only what the instruction needs, then: studio.py build --project {p!r} --plan {r['draft']}")
+                  f"candidate {r['feedback']['proposal_id']} · edit only what the instruction needs, then: studio.py build --project {p!r} --plan {r['draft']}")
 
 
 def cmd_diff(args):
@@ -300,7 +303,7 @@ def cmd_approve(args):
     ws = _ws(args)
     p = _proj(ws, args)
     r = approve(ws, p, args.version, args.note)
-    _out(args, r, f"v{r['version']:03d} marked user-approved; plan+timeline locked read-only")
+    _out(args, r, f"v{r['version']:03d} marked user-approved and locked · candidate {r['feedback']['proposal_id']}")
 
 
 def cmd_deliver(args):
@@ -334,7 +337,8 @@ def cmd_presets(args):
     from .plan import LAYOUTS
     from .timeline import TRANSITIONS
     ts = read_yaml(SKILL_DIR / "templates" / "motion" / "type_systems.yaml", {})
-    d = {"type_systems": {k: v.get("description") for k, v in ts.items()}, "grades": preset_names(),
+    from .explainer.brand import THEMES
+    d = {"themes": THEMES, "type_systems": {k: v.get("description") for k, v in ts.items()}, "grades": preset_names(),
          "components": sorted(REGISTRY), "transitions": sorted(TRANSITIONS), "overlay_layouts": sorted(LAYOUTS),
          "profiles": C.export_profiles().get("profiles"), "platforms": sorted(C.export_profiles().get("platforms", {})),
          "qualities": sorted(C.quality_profiles())}
@@ -529,40 +533,77 @@ def cmd_voice(args):
     _out(args, r, "\n".join(lines))
 
 
+def cmd_generate(args):
+    from .generation import generate
+    ws = _ws(args)
+    _out(args, generate(ws, _proj(ws, args), args.prompt, args.max_usd, execute=args.execute))
+
+
+def cmd_analytics(args):
+    from .analytics import record, report
+    ws = _ws(args)
+    project = _proj(ws, args)
+    if args.action == "report":
+        return _out(args, report(ws, project))
+    metrics = {k: getattr(args, k) for k in ("views", "likes", "comments", "shares", "saved")
+               if getattr(args, k) is not None}
+    if args.action == "pull" and metrics:
+        raise StudioError("E_VALIDATION", "use analytics record for manual metrics")
+    _out(args, record(ws, project, args.version, args.platform, args.id,
+                      metrics if args.action == "record" else None))
+
+
+def cmd_vfx(args):
+    from .vfx import make
+    ws = _ws(args)
+    _out(args, make(ws, _proj(ws, args), args.action, args.asset, box=args.box, text=args.text, y=args.y))
+
+
 def cmd_stock(args):
-    from .stock import pixabay
+    from .stock import local, pexels, pixabay
+    provider = {"pexels": pexels, "pixabay": pixabay, "local": local}[args.source]
     from .ingest import ingest, find_asset
     ws = _ws(args)
     projects = ws.list_projects()
     project = _proj(ws, args) if args.project else (projects[0] if len(projects) == 1 else None)
     if args.action == "search":
-        r = pixabay.search(ws, args.query, project=project, kind=args.type, orientation=args.orientation,
+        r = provider.search(ws, args.query, project=project, kind=args.type, orientation=args.orientation,
                            min_duration=args.min_duration, min_width=args.min_width,
                            min_height=args.min_height, per_page=args.per_page)
-        lines = [f"Pixabay · {r['count']} results"]
+        lines = [f"{r.get('credit', args.source.title())} · {r['count']} results"]
         for c in r["candidates"]:
+            if args.source == "local":
+                lines.append(f"  #{c['number']} {c['path']} @ {c['at']}s · CLIP {c['score']}")
+                continue
             duration = f"{c['duration']}s" if args.type == "video" else "still"
             lines.append(f"  #{c['number']} ID {c['id']} {duration} {c['width']}x{c['height']} "
-                         f"{c['orientation']} · {c['tags']} · {c['pageURL']}")
+                         f"{c['orientation']} · {c['tags']} · {c['author']} · {c['pageURL']}")
         if r["contact_sheet"]:
             lines.append(f"contact sheet: {r['contact_sheet']}")
         return _out(args, r, "\n".join(lines))
-    path = pixabay.fetch(ws, args.query, project=project, kind=args.type)
+    if args.source == "local":
+        raise StudioError("E_VALIDATION", "use the returned local path and time directly in the plan")
+    path = provider.fetch(ws, args.query, project=project, kind=args.type)
     rel = ws.rel(path)
     if project:
         asset = find_asset(ws, project, ingest(ws, project), rel)
         if asset["status"] != "ok":
-            raise StudioError("E_MEDIA_DECODE", "Pixabay asset could not be probed", details=asset.get("error"))
+            raise StudioError("E_MEDIA_DECODE", "stock asset could not be probed", details=asset.get("error"))
     else:
         # Shared, unscoped download. Each build ingests shared roots without touching other projects.
         from .probe import probe
         probe(path)
-    _out(args, {"source": "pixabay", "path": rel, "provenance": rel + ".provenance.json"},
-         f"Pixabay {args.type} saved: {rel} (provenance next to it)")
+    _out(args, {"source": args.source, "path": rel, "provenance": rel + ".provenance.json"},
+         f"{args.source.title()} {args.type} saved: {rel} (provenance next to it)")
 
 
 def cmd_sound(args):
     ws = _ws(args)
+    if args.action == "library":
+        from .sound.library import CATALOG, install, metadata
+        if args.query:
+            return _out(args, [dict(metadata(k), path=ws.rel(install(ws, k))) for k in args.query])
+        return _out(args, [metadata(k) for k in CATALOG])
     if args.action == "list":
         from .sound.synth import AMBIENCE, BEDS, UI
         return _out(args, {"ui": UI, "ambience": AMBIENCE, "bed": BEDS},
@@ -591,13 +632,9 @@ def cmd_learn(args):
     if sub == "feedback":
         p = ws.resolve_project(args.project)
         r = kn.feedback(p, args.version, args.text, kind="approval" if args.approved else ("rejection" if args.rejected else "feedback"))
-        if args.approved or args.rejected:
-            if args.version:
-                kn.record_outcome(p, int(args.version), accepted=bool(args.approved))
-        return _out(args, r, f"feedback stored {r['id']}. Extract reusable lessons with `learn propose` "
-                             f"(only what the feedback actually establishes).")
+        return _out(args, r, f"feedback {r['id']} → candidate {r['proposal_id']}")
     if sub == "propose":
-        r = kn.add(kind=args.kind, category=args.category, rule=args.rule, observation=args.observation or "",
+        r = kn.add(kind=args.kind, category=args.category, rule=args.rule, check=args.check, observation=args.observation or "",
                    scope=scope_from(args), evidence=args.evidence or [], confirmed=args.confirmed,
                    source={"project": args.source_project, "version": args.source_version})
         return _out(args, r, f"{r['id']} [{r['status']}] conf={r['confidence']}" +
@@ -621,7 +658,8 @@ def cmd_learn(args):
         r = kn.retire(args.id, args.reason)
         return _out(args, r, f"{r['id']} → retired")
     if sub == "edit":
-        r = kn.edit(args.id, rule=args.rule, observation=args.observation)
+        r = kn.edit(args.id, rule=args.rule, check=args.check, observation=args.observation,
+                    scope=scope_from(args) or None)
         return _out(args, r, f"{r['id']} edited")
     if sub == "rollback":
         r = kn.rollback(args.id)
@@ -630,12 +668,10 @@ def cmd_learn(args):
         kn.delete(args.id)
         return _out(args, {"deleted": args.id}, f"deleted {args.id}")
     if sub == "retrieve":
-        from .ops import scope_from_intake
-        from .jsonio import read_yaml
         sc = scope_from(args)
         if args.project:
             p = ws.resolve_project(args.project)
-            sc = {**scope_from_intake(read_yaml(ws.project_state_dir(p) / "intake.yaml", {}) or {}, p), **sc}
+            sc = {**kn.scope(p), **sc}
         rs = kn.retrieve(sc, include_candidates=args.include_candidates, limit=cfg["learning"]["retrieve_limit"])
         return _out(args, rs, "\n".join(f"{r['id']} [{r['status']}] {r['scope'] or 'global'}: {r['rule']}" for r in rs)
                     or "(nothing applicable)")
@@ -696,6 +732,7 @@ def build_parser() -> argparse.ArgumentParser:
     p = P("reference", cmd_reference, "build a style profile from reference videos")
     p.add_argument("--record", help="YAML of qualitative observations (after viewing contact sheets)")
     p = P("intake", cmd_intake, "create/refresh intake.yaml (Claude fills it from the request)")
+    p.add_argument("--user", help="stable preference profile for this project")
     p.add_argument("--request", help="the user's instruction, verbatim")
     P("context", cmd_context, "compact project context for Claude (assets, analysis, knowledge, versions)")
     p = P("autoplan", cmd_autoplan, "heuristic draft plan (starting point, not creative judgment)")
@@ -719,7 +756,10 @@ def build_parser() -> argparse.ArgumentParser:
     p = P("review", cmd_review, "technical QC + review packet; or --record a creative review")
     p.add_argument("--version", default="latest")
     p.add_argument("--render", help="specific render path (default: latest render)")
-    p.add_argument("--record", help="review YAML with rubric scores + evidence")
+    mode = p.add_mutually_exclusive_group()
+    mode.add_argument("--serve", action="store_true", help="serve a private browser review on localhost")
+    p.add_argument("--port", type=int, default=0)
+    mode.add_argument("--record", help="review YAML with rubric scores + evidence")
     p = P("revise", cmd_revise, "start a revision from a version (creates plans/draft.yaml)")
     p.add_argument("--from", dest="from_version", default="latest")
     p.add_argument("--instruction", required=True)
@@ -768,9 +808,27 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--approve", type=int, action="append", help="cut this repeated line (#)")
     p.add_argument("--reject", type=int, action="append", help="keep this repeated line (#)")
     p.add_argument("--restore", type=int, action="append", help="undo an automatic cut (#)")
-    p = P("stock", cmd_stock, "search Pixabay or fetch a selected id", project=False)
+    p = P("generate", cmd_generate, "quote one fal image, or reserve budget and run with --execute")
+    p.add_argument("--prompt", required=True)
+    p.add_argument("--max-usd", required=True, help="cumulative project ceiling")
+    p.add_argument("--execute", action="store_true", help="authorize one paid request within budget")
+    p = P("analytics", cmd_analytics, "record, pull or compare post metrics for applied rules")
+    p.add_argument("action", choices=["record", "pull", "report"])
+    p.add_argument("--version", default="latest")
+    p.add_argument("--platform", choices=["youtube", "instagram"])
+    p.add_argument("--id", help="published video or media ID")
+    for key in ("views", "likes", "comments", "shares", "saved"):
+        p.add_argument("--" + key, type=int)
+    p = P("vfx", cmd_vfx, "track an object, isolate a speaker or place text behind them")
+    p.add_argument("action", choices=["track", "cutout", "behind"])
+    p.add_argument("--asset", required=True)
+    p.add_argument("--box", nargs=4, type=int, metavar=("X", "Y", "W", "H"))
+    p.add_argument("--text")
+    p.add_argument("--y", type=float, default=0.34)
+    p = P("stock", cmd_stock, "search local footage by meaning, Pixabay or Pexels", project=False)
     p.add_argument("action", choices=["search", "fetch"])
-    p.add_argument("query", help="search phrase or numeric Pixabay id")
+    p.add_argument("query", help="search phrase or numeric stock id")
+    p.add_argument("--source", choices=["pixabay", "pexels", "local"], default="pixabay")
     p.add_argument("--project", "-p", help="use this project's output size and inventory")
     p.add_argument("--type", choices=["video", "image"], default="video")
     p.add_argument("--orientation", choices=["vertical", "horizontal", "any"])
@@ -779,8 +837,8 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--min-height", type=int, default=0)
     p.add_argument("--per-page", type=int, default=12)
     p.add_argument("--json", action="store_true", default=argparse.SUPPRESS)
-    p = P("sound", cmd_sound, "list built-in synthesized sounds, or fetch a CC0 sound from Freesound", project=False)
-    p.add_argument("action", choices=["list", "fetch"])
+    p = P("sound", cmd_sound, "browse or install licensed library sounds, list synths, or fetch a CC0 sound from Freesound", project=False)
+    p.add_argument("action", choices=["list", "library", "fetch"])
     p.add_argument("query", nargs="*")
     p.add_argument("--max-duration", type=float, default=20)
     p = P("tts", cmd_tts, "local placeholder voiceover via macOS say (synthetic; disclose)")
@@ -794,13 +852,15 @@ def build_parser() -> argparse.ArgumentParser:
     x.add_argument("--project", required=True)
     x.add_argument("--version", type=int)
     x.add_argument("--text", required=True)
-    x.add_argument("--approved", action="store_true")
-    x.add_argument("--rejected", action="store_true")
+    outcome = x.add_mutually_exclusive_group()
+    outcome.add_argument("--approved", action="store_true")
+    outcome.add_argument("--rejected", action="store_true")
     x = ls.add_parser("propose")
     x.add_argument("--kind", required=True, choices=sorted(["explicit_preference", "inferred_preference", "principle",
                                                              "tool_workaround", "project_constraint"]))
     x.add_argument("--category", required=True, choices=["preference", "editing", "motion", "sound", "style", "project", "tool", "brand"])
     x.add_argument("--rule", required=True)
+    x.add_argument("--check", help="QC threshold such as min_text_px=60")
     x.add_argument("--observation")
     x.add_argument("--evidence", action="append")
     x.add_argument("--confirmed", action="store_true", help="the user explicitly stated this as a lasting preference")
@@ -826,7 +886,10 @@ def build_parser() -> argparse.ArgumentParser:
     x = ls.add_parser("edit")
     x.add_argument("id")
     x.add_argument("--rule")
+    x.add_argument("--check", help="QC threshold such as min_text_px=60")
     x.add_argument("--observation")
+    for k in ("user", "brand", "client", "genre", "platform", "project"):
+        x.add_argument(f"--scope-{k}", help="replace scope with supplied scope flags")
     x = ls.add_parser("rollback")
     x.add_argument("id")
     x = ls.add_parser("delete")

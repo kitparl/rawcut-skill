@@ -426,6 +426,10 @@ class Compiler:
                 sp = float(it.get("speed", 1.0))
                 frames = max(1, T.sec_to_frames((s_out - s_in) / sp, fps))
                 v = a["probe"]["video"]
+                if (v.get("pix_fmt") or "").startswith(("yuva", "rgba", "gbrap")):
+                    c["preserve_alpha"] = True
+                    if c["radius"] or c["fit"] == "blur_fill":
+                        raise StudioError(E_VALIDATION, "alpha video needs fill or fit without rounded corners")
                 c.update({"src_in_us": T.us(s_in), "src_out_us": T.us(s_out), "speed": sp,
                           "source": {"w": v["display_width"], "h": v["display_height"], "fps": v["fps"],
                                      "hdr": v.get("hdr"), "transfer": v.get("color_transfer"),
@@ -573,11 +577,13 @@ class Compiler:
         return [clip], []
 
     def _explainer_sound(self, props: dict) -> dict:
-        """Automatic sound design -> ordinary audio items (synthesized, license-free files in SFX/_generated)."""
+        """Turn synthesized or licensed cues into ordinary plan audio items."""
         import zlib
         from .explainer.sound import sound_cues
         from .ingest import ingest
         from .sound.synth import ensure_sound
+        from .sound.library import CUES, install
+        licensed = (props.get("sound") or {}).get("library") == "licensed"
         cues = sound_cues(props, props.get("sound"))
         # sound never changes pixels: keep it out of the Remotion props so a sound tweak reuses the cached picture
         props.pop("sound", None)
@@ -591,15 +597,17 @@ class Compiler:
         for c in cues:
             dur = round((c["outF"] - c["inF"]) / fps, 3)
             seed = 0 if c["kind"] == "ui" else zlib.crc32(c["id"].encode()) % 1000
-            path = ensure_sound(self.ws, c["name"], dur, seed)
+            recording = CUES.get(c["name"]) if licensed else None
+            path = install(self.ws, recording) if recording else ensure_sound(self.ws, c["name"], dur, seed)
+            origin = f"licensed library {recording}" if recording else "synthesized"
             bed = c["kind"] == "bed"
             fade = {"ui": (0.003, 0.05), "ambience": (0.3, 0.4), "bed": (0.5, 0.5)}[c["kind"]]
             items["music" if bed else "sfx"].append(
                 {"asset": self.ws.rel(path), "at": round(c["inF"] / fps, 4), "duration": dur, "gain_db": c["gain_db"],
                  "fade_in": fade[0], "fade_out": fade[1], "duck": bed, "id": f"snd_{c['id']}".replace(":", "_"),
-                 "note": f"auto {c['kind']} sound '{c['name']}' (synthesized, license-free)"})
+                 "note": f"auto {c['kind']} sound '{c['name']}' ({origin})"})
         self.inv = ingest(self.ws, self.project)
-        self.provenance.append(f"auto sound: {len(cues)} cues (ui/ambience/bed), synthesized by rawcut")
+        self.provenance.append(f"auto sound: {len(cues)} cues (ui/ambience/bed)")
         return items
 
     def _explainer_captions(self, props: dict) -> dict:

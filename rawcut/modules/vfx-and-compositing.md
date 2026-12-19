@@ -4,7 +4,10 @@
 OpenCV Haar detection → saliency fallback, median filter + dead-zone/speed-limited "camera operator");
 subpixel punch-in/pan (ffmpeg `perspective`, cubic); PiP / split screen with rounded corners (alpha mask);
 cutaways on V2; xfade transitions; freeze frames; speed and linear speed ramps; vid.stab stabilization;
-HDR→SDR tone-mapping. **Not implemented** (don't claim): rotoscoping, object tracking for attached graphics,
+HDR→SDR tone-mapping. See [VFX commands](../workflows/studio.md#speaker-cutouts-and-tracking) for local
+template tracking with box coordinates, person segmentation, transparent overlays and titles behind a speaker.
+
+Unsupported effects include arbitrary object rotoscoping, tracking for attached graphics,
 chroma key, optical-flow slow motion, sky replacement, 3D camera tracking. If asked, say so and offer the
 closest honest alternative (e.g. a callout with a fixed target, a speed ramp instead of optical flow).
 
@@ -15,8 +18,8 @@ closest honest alternative (e.g. a callout with a fixed target, a speed ramp ins
 
 ## Missing assets  {#missing-assets}
 Use authorized project media and licensed local stock first. For real cutaways follow
-[automatic Pixabay selection](../workflows/edit.md#automatic-stock). Fall back to procedural graphics or
-typography when no shot fits. Generation requires a user-authorized adapter.
+[automatic stock selection](../workflows/edit.md#automatic-stock). Fall back to procedural graphics or
+typography when no shot fits. See [budgeted image generation](../adapters/generation/README.md) for authorized requests.
 Write a shot spec first (purpose, composition, action, duration, aspect, style continuity, exclusions).
 Placeholder narration: `$R tts` (macOS `say`, robotic) — always disclosed as synthetic, replaced before
 publishing. No voice or likeness cloning without explicit permission from the person.

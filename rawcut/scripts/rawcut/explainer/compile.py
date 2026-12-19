@@ -15,7 +15,7 @@ CUSTOM_DIR = C.skill_path("remotion", "src", "custom")
 DATA_TYPES = {"counter", "bar_chart", "line_chart", "social_card"}
 DEFAULT_ENTER = {"title_card": "pop", "diagram": "draw", "terminal": "type", "text": "fade", "end_card": "rise"}
 CAPTION_BAND_H = 0.09
-MAX_CHARS, MAX_LINES = 24, 2   # 2 lines of bold 0.05W text fit the 0.81W caption band
+MAX_CHARS, MAX_LINES = 20, 2   # leave space for larger words and pill padding
 MIN_ELEMENT_S = 0.5             # shorter than this, entrance + exit ramps leave the element practically invisible
 
 
@@ -37,7 +37,7 @@ def layout(platform: str | None, captions_on: bool, reserve: float = 0) -> dict:
     h = bottom - top
     full = {"x": x0, "y": top, "w": x1 - x0, "h": h}
     slots = {"full": full,
-             "center": {"x": x0, "y": top + 0.15 * h, "w": x1 - x0, "h": 0.70 * h},
+             "center": {"x": x0, "y": top + 0.05 * h, "w": x1 - x0, "h": 0.90 * h},
              "top": {"x": x0, "y": top, "w": x1 - x0, "h": 0.48 * h},
              "bottom": {"x": x0, "y": top + 0.52 * h, "w": x1 - x0, "h": 0.48 * h}}
     return {"slots": {k: {kk: round(vv, 4) for kk, vv in b.items()} for k, b in slots.items()},
@@ -99,7 +99,7 @@ def _arrange_lanes(lanes: list[list[dict]], full: dict, wide: bool) -> None:
     step = full[extent] / len(lanes)
     for i, lane in enumerate(lanes):
         for el in lane:
-            el["box"] = {**full, axis: round(full[axis] + (i + 0.04) * step, 4), extent: round(step * 0.92, 4)}
+            el["box"] = {**full, axis: round(full[axis] + (i + 0.02) * step, 4), extent: round(step * 0.96, 4)}
 
 
 def _transition(scene: dict, previous: dict | None) -> str:
@@ -261,6 +261,10 @@ def compile_explainer(section: dict, words: list[Word], *, fps: Fraction, W: int
                                     "exit": el.get("exit", "fade"), "state": el.get("state", out["state"]),
                                     "illustrative": bool(el.get("illustrative")), "sfx": el.get("sfx")})
         _compose(out, specs, slots, W > H)
+        # Let the heading carry a long opening beat, without moving any spoken-word anchor.
+        first = min((el["inF"] for el in out["elements"]), default=out["to"])
+        if out["title"] and first - out["from"] >= frame_of(0.75, fps):
+            out["heroUntil"] = first
         transition = sc.get("transition", "auto")
         out["transition"] = (_transition(out, scenes[index - 1] if index else None)
                              if transition == "auto" else transition)

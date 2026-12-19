@@ -193,8 +193,8 @@ def capability_report(tested: dict | None = None) -> dict:
     add("jsonschema", "storage", _module_version("jsonschema") is not None, _module_version("jsonschema"),
         use="schema validation")
     add("opencv", "computer_vision", _module_version("cv2") is not None, _module_version("cv2"),
-        ["haar_face_detection"] if _module_version("cv2") else [],
-        limitations=["face detection only (no identity recognition)"], use="face-aware reframing")
+        ["haar_face_detection", "template_tracking"] if _module_version("cv2") else [],
+        use="face-aware reframing and object tracking")
     fw = _module_version("faster_whisper")
     add("faster_whisper", "transcription", fw is not None, fw, ["word_timestamps", "language_detect", "vad"],
         limitations=["models download from Hugging Face on first use (~75MB tiny .. 1.5GB large)",
@@ -234,9 +234,21 @@ def capability_report(tested: dict | None = None) -> dict:
         [v for v in voices if any(k in v for k in ("en_US", "en_IN", "hi_IN"))][:12],
         limitations=["robotic quality: placeholder narration only; always disclosed as synthetic"],
         use="local placeholder voiceover / test speech")
-    add("cloud_generation", "generation", False, None,
-        limitations=["no authorized image/video/TTS API configured; requires explicit user authorization + key "
-                     "in env var; never used implicitly"])
+    from .config import skill_path
+    from .stock.local import MODEL, FILES
+    add("clip", "stock", bool(_module_version("onnxruntime") and _module_version("tokenizers")
+                              and all((MODEL / name).is_file() for name in FILES)),
+        use="local visual search (setup.sh --vision)")
+    add("pphumanseg", "computer_vision", bool(_module_version("cv2") and skill_path("vendor", "human.onnx").is_file()),
+        use="speaker cutout and behind-text (setup.sh --vision)")
+    for name, group, key, use in (
+        ("pexels", "stock", "PEXELS_API_KEY", "Pexels photos and videos"),
+        ("youtube", "analytics", "YOUTUBE_API_KEY", "YouTube video statistics"),
+        ("instagram", "analytics", "INSTAGRAM_ACCESS_TOKEN", "Instagram media insights"),
+        ("cloud_generation", "generation", "FAL_KEY", "fal image generation, gated by project budget and --execute"),
+    ):
+        ready = bool(os.environ.get(key, "").strip())
+        add(name, group, ready, local=False, use=use, limitations=[] if ready else [f"set {key}"])
     return {
         "platform": {
             "system": platform.system(), "release": platform.release(), "machine": platform.machine(),

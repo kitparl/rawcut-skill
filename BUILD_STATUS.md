@@ -1,12 +1,13 @@
-# BUILD_STATUS — rawcut 0.6.0 + unreleased explainer changes (2026-12-18)
+# BUILD_STATUS — rawcut 0.6.0 + studio updates (2026-12-19)
 
 Environment: macOS 27.0.1 arm64 (M1 Pro, 16 GB), ffmpeg 9.1 (Homebrew ffmpeg-full, keg-only), Python 3.12.16
 venv (uv), Pillow 13 + raqm 0.11/HarfBuzz 14.5 (via Homebrew fribidi), OpenCV 4.14, faster-whisper 1.2.1,
 OpenTimelineIO 0.18.1. Skill installed: `~/.claude/skills/rawcut → rawcut/` (symlink).
 
-**Test evidence:** `rawcut/bin/rawcut-test` → **256 passed, 2 skipped** (unit + integration + ASR + Remotion), 6 min 20 s.
-The 0.6.0 baseline had 251 passes and 2 skips. This run skipped live Pixabay (no `PIXABAY_API_KEY`)
-and DeepFilterNet (optional binary absent).
+[Studio guide](rawcut/workflows/studio.md) · [License sources](rawcut/assets/LICENSES.md)
+
+On 2026-12-19, `bin/rawcut-test -ra` passed all 295 tests in 497.97 seconds. A separate run of 129 focused tests also passed. After the final permission-refresh and timestamp fixes, four targeted Python tests, `node tests/review_client.mjs`, Remotion's `npm run typecheck` and `git diff --check` passed. The local doctor reported `ready=True`.
+
 Adapters exercised by tests are recorded in `rawcut/tests/last_run.json` and shown by `doctor`.
 
 ## Status matrix
@@ -23,29 +24,34 @@ Adapters exercised by tests are recorded in `rawcut/tests/last_run.json` and sho
 | Render: cached segments, xfade, PiP alpha, punch-in/pan, blur-fill, speed, stabilization, HDR tonemap | ✅ tested (stabilize/HDR/ramp: code paths run, not fixture-tested) | real MP4s; cache reuse asserted |
 | Motion graphics engine (16 components, 6 type systems), Devanagari/Hinglish | ✅ tested | Hindi typography film; G01 no tofu; visual review of frames |
 | Audio: buses, cleanup, sidechain ducking, two-pass loudness | ✅ tested | −14.0±1 LUFS, TP ≤ −0.5 dBTP asserted; determinism test ×5 |
-| QC (24 checks) + review packets + rubric recording | ✅ tested | QC caught 9 real defects during the build (see CHANGELOG) |
+| QC, review packets and rubric recording | ✅ tested | QC caught 9 real defects during the build (see CHANGELOG) |
 | Revisions, immutable versions, approval locking, diffs | ✅ tested | v1 preserved, parent/diff asserted, read-only after approve |
 | Delivery: Final, SRT/VTT, OTIO (roundtrip), EDL, ProRes 4444 graphics layer, manifest | ✅ tested (OTIO/EDL import into an NLE: **unverified**) | |
 | Learning: scoped records, promotion, counterexamples, rollback, reset, stats | ✅ tested | lifecycle test; stats from recorded events |
 | Heuristic autoplan (montage / talking head / typography) | ✅ run | validated plans; clearly labelled heuristic |
 | Local placeholder TTS (macOS say) | ✅ tested | ASR fixture |
-| Faceless explainer engine (Remotion 4.0.550): word-anchored scenes, 18 components, 2 themes, karaoke captions, QC X01–X06 | ✅ tested | `tests/test_explainer_*.py`: ±1-frame word sync on render, determinism (framemd5), cache, failure leaves no cache, −14 LUFS, visual review of every component in both themes |
+| Faceless explainer engine (Remotion 4.0.550): word-anchored scenes, 18 components, 5 themes, karaoke captions, QC X01–X06 | ✅ tested | `tests/test_explainer_*.py`: ±1-frame word sync on render, determinism (framemd5), cache, failure leaves no cache, −14 LUFS, component gallery in the two original themes and scene stills across five themes |
 | Explainer layouts, titles and optional branding | ✅ tested | Progress off/on checked in rendered pixels. Portrait and landscape layout fixtures, full-frame backgrounds, custom boxes and scene transitions. 46.3 s Race_Condition preview passed QC with the same timings for 8 scenes and 14 elements. |
 | Roman Hinglish captions from Devanagari ASR + corrections | ✅ tested (unit) | ITRANS + glossary; corrections survive re-transcription |
 | Transcript-vs-audio sync measurement (`sync-check`) | ✅ tested on synthetic speech | median error < 25 ms on placed `say` words; **not yet measured on the user's real VO** |
 | Voice cleanup (`voice`): auto pause/filler cuts, approved retake cuts, remapped transcript, click-free joins | ✅ tested | `tests/test_voice.py`: kept words within 1 frame of their onset in the cut audio (placed synthetic speech), no clicks, decisions persist, deterministic rebuild, original untouched |
-| AI denoise (DeepFilterNet 0.5.6) | ⏸ code + auto-decision tested; binary **not yet installed** (`setup.sh --denoise`) | noise measurement + missing-binary warning tested; quality test skips until installed |
+| AI denoise (DeepFilterNet 0.5.6) | Installed locally and tested | Noise floor dropped at least 10 dB on a synthetic fixture. Reinstall with `setup.sh --denoise`. |
 | Scene kit (weather / mover / crowd / place) + custom components | ✅ tested | gallery renders + visual review both themes; custom component registered and rendered |
 | Automatic sound design (UI, ambience, mood bed; synthesized, license-free) | ✅ tested (measured, **not listened to**) | cue frames, spans, collapse, overrides; voice dominance ≤ 1.5 LU (mutation-checked); loop seams; determinism |
-| Pixabay stock search and fetch | ✅ tested with stubbed API, **live API untested** (needs PIXABAY_API_KEY) | SafeSearch, 24 h cache, 429 retry, thumbnail PNG, rendition choice, atomic download, no key persisted, real video overlay at a spoken word |
+| Pixabay stock search and fetch | ✅ tested with stubbed API and live search | SafeSearch, 24 h cache, 429 retry, thumbnail PNG, rendition choice, atomic download, no key persisted, real video overlay at a spoken word |
 | Per-version license manifest, credits and sources CSV | ✅ tested | local tables, provenance, generated sounds, own media, bundled resources, actual motion text faces, two deliveries with isolated reports |
 | T16 commercial rights | ✅ tested | pass, unknown warning, restricted and Freesound failure, explicit personal plan |
 | Freesound CC0 fetch | ✅ tested with stubbed API; **live API untested** (needs FREESOUND_API_KEY) | CC0-only filter + re-check, provenance, key never written |
 | Blender adapter | ⏸ optional, not installed | documented upgrade path |
 | DaVinci Resolve API | ⛔ blocked | needs Resolve Studio running |
-| Cloud generation (image/video/voice) | ⛔ not configured by design | requires explicit authorization + key |
+| Optional fal image generation | Simulated responses | Explicit opt-in, exact quote, concurrent budget reservations and synthetic provenance. Live billing unverified. |
+| Local browser review | HTTP and JS unit tests | Range requests, timestamp persistence, proposal creation and simulated clicks. Interactive browser check unavailable. |
+| Learning | Tested | User profiles, feedback proposals, idempotent scoring and seven advisory metrics. G07 measures sparse frames. |
+| Licensed sound | Tested | Three music tracks and seven effects, automatic cues, audio mix and attribution. |
+| Pexels and local search | Simulated Pexels and real local inference | Photos, videos, credits, cached metadata, local CLIP ranking. |
+| Instagram and YouTube | Manual counts and simulated APIs | Latest post snapshots and per-profile median views by style and applied rule. Live account access unverified. |
 | Folder watcher | ⏸ not implemented | manual invocation is the supported path |
-| Rotoscoping, object tracking, chroma key, optical flow | ❌ not implemented | stated in `modules/vfx-and-compositing.md` |
+| Tracking and speaker effects | Tested locally | Fixed-size template tracking, PPHumanSeg, behind-text and ProRes alpha overlay. No arbitrary rotoscoping, chroma key or optical-flow retiming. |
 
 ## Defects found by the system's own QC/visual review during the build (all fixed, most with regression tests)
 1. Music silenced after dialogue ended (sidechain shortest-input EOF).
@@ -69,4 +75,4 @@ Adapters exercised by tests are recorded in `rawcut/tests/last_run.json` and sho
 - Motion smoothness, lip sync and audio phrasing cannot be judged from stills; reviews say so.
 - Platform safe areas/max durations are configurable defaults marked `verified: false`.
 - Real-footage acceptance: run the golden path on your own Project_A to calibrate shot-scoring weights.
-- Possible upgrades: Remotion/Blender adapters, YuNet face detector, stems export, folder watcher.
+- Possible upgrades include a Blender adapter, YuNet face detector, stems export and a folder watcher.

@@ -9,24 +9,22 @@ import re
 import unicodedata
 
 from ..config import skill_path
+from .brand import THEMES
 
 # Primary (main readable) text size per component, in Remotion "units" (1/1000 of frame width), mirroring
 # remotion/src/components/*.tsx. "fit" = auto-fit from the box (title_card, counter), computed below.
 FONT_TOKENS: dict[str, float | str] = {
-    "title_card": "fit", "text": 46, "code_card": 34, "phone": 32, "browser": 30, "chat": 32, "notification": 32,
+    "title_card": "fit", "text": 58, "code_card": 34, "phone": 32, "browser": 30, "chat": 32, "notification": 32,
     "form": 30, "list": 32, "social_card": 36, "terminal": 30, "icon": 28, "diagram": 28, "map": 28,
     "counter": "fit", "bar_chart": 26, "line_chart": 32, "end_card": 60,
     "weather": 28, "mover": 28, "crowd": 28, "place": 28,
 }
-TEXT_SIZE_M = {"s": 34, "m": 46, "l": 62}
+TEXT_SIZE_M = {"s": 40, "m": 58, "l": 80}
 # Faces a render uses besides the type pack's own (typepacks.PACKS): the theme's mono face + Mukta (last fallback).
 # The pack REPLACES the theme's display/body faces, so those must not count towards glyph coverage.
 MUKTA = "Mukta/Mukta-Bold.ttf"
 MONO_TYPES = frozenset({"code_card", "terminal"})   # elements whose text renders in the mono face
-FONT_FILES = {
-    "mono-dot": ["JetBrainsMono/JetBrainsMono[wght].ttf", "Mukta/Mukta-Bold.ttf"],
-    "neon-hud": ["JetBrainsMono/JetBrainsMono[wght].ttf", "Mukta/Mukta-Bold.ttf"],
-}
+FONT_FILES = {name: ["JetBrainsMono/JetBrainsMono[wght].ttf", MUKTA] for name in THEMES}
 _WORD = re.compile(r"\S+")
 
 
@@ -65,7 +63,10 @@ def _primary_px(el: dict, W: int, H: int, pack: str | None = None) -> float | No
         full = f"{p.get('prefix', '')}{p.get('to', 0):,}{p.get('suffix', '')}"
         return min(bh * 0.5, bw / (len(full) * 0.62))
     if el["type"] == "text":
-        t = TEXT_SIZE_M.get(p.get("size", "m"), 46)
+        t = TEXT_SIZE_M.get(p.get("size", "m"), 58)
+        text = str(p.get("text", ""))
+        longest = max([1] + [len(w) for w in text.split()])
+        return min(t * unit, bh / 1.25, bw / (longest * 0.65), (bw * bh / max(1, len(text))) ** 0.5)
     if el["type"] == "phone":  # nested screen content shrinks to the phone width (see Nested.tsx)
         w = min(bw * 0.62, bh * 0.5) * 0.88
         return float(t) * unit * min(1.0, w / (520 * unit))

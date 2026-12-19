@@ -13,7 +13,7 @@ editorial:
     number: {family: Instrument Serif, weight: 400}
     deva_display: Noto Serif Devanagari
     deva_body: Noto Sans Devanagari
-  sizes: {display: 0.118, h1: 0.088, h2: 0.064, body: 0.044, label: 0.03, caption: 0.05, stat: 0.24}
+  sizes: {display: 0.139, h1: 0.099, h2: 0.064, body: 0.044, label: 0.03, caption: 0.05, stat: 0.24}
   weights: {display: 400, h1: 400, h2: 450, body: 450, label: 600, caption: 550}
   tracking: {display: -0.01, h1: -0.005, label: 0.16, body: 0.0, caption: 0.0}
   leading: {display: 1.0, h1: 1.05, body: 1.3, caption: 1.18}
@@ -31,7 +31,7 @@ swiss_minimal:
     number: {family: Inter, weight: 800}
     deva_display: Noto Sans Devanagari
     deva_body: Noto Sans Devanagari
-  sizes: {display: 0.105, h1: 0.08, h2: 0.06, body: 0.042, label: 0.028, caption: 0.048, stat: 0.22}
+  sizes: {display: 0.124, h1: 0.090, h2: 0.06, body: 0.042, label: 0.028, caption: 0.048, stat: 0.22}
   weights: {display: 750, h1: 700, h2: 600, body: 450, label: 600, caption: 600}
   tracking: {display: -0.035, h1: -0.025, label: 0.1, body: -0.005, caption: -0.005}
   leading: {display: 0.98, h1: 1.02, body: 1.3, caption: 1.15}
@@ -51,7 +51,7 @@ luxury:
     number: {family: Playfair Display, weight: 400}
     deva_display: Noto Serif Devanagari
     deva_body: Noto Sans Devanagari
-  sizes: {display: 0.1, h1: 0.075, h2: 0.056, body: 0.04, label: 0.026, caption: 0.044, stat: 0.2}
+  sizes: {display: 0.118, h1: 0.084, h2: 0.056, body: 0.04, label: 0.026, caption: 0.044, stat: 0.2}
   weights: {display: 400, h1: 400, h2: 400, body: 350, label: 500, caption: 450}
   tracking: {display: 0.0, h1: 0.01, label: 0.32, body: 0.02, caption: 0.01}
   leading: {display: 1.08, h1: 1.1, body: 1.35, caption: 1.2}
@@ -69,7 +69,7 @@ bold_social:
     number: {family: Anton, weight: 400}
     deva_display: Mukta
     deva_body: Mukta
-  sizes: {display: 0.13, h1: 0.1, h2: 0.07, body: 0.048, label: 0.032, caption: 0.064, stat: 0.26}
+  sizes: {display: 0.153, h1: 0.112, h2: 0.07, body: 0.048, label: 0.032, caption: 0.064, stat: 0.26}
   weights: {display: 400, h1: 400, h2: 800, body: 700, label: 800, caption: 800}
   tracking: {display: 0.0, h1: 0.0, label: 0.04, body: -0.01, caption: -0.01}
   leading: {display: 0.98, h1: 1.0, body: 1.2, caption: 1.08}
@@ -87,7 +87,7 @@ tech_clean:
     number: {family: Space Grotesk, weight: 700}
     deva_display: Noto Sans Devanagari
     deva_body: Noto Sans Devanagari
-  sizes: {display: 0.1, h1: 0.078, h2: 0.058, body: 0.042, label: 0.028, caption: 0.048, stat: 0.22}
+  sizes: {display: 0.118, h1: 0.087, h2: 0.058, body: 0.042, label: 0.028, caption: 0.048, stat: 0.22}
   weights: {display: 650, h1: 600, h2: 550, body: 450, label: 600, caption: 600}
   tracking: {display: -0.025, h1: -0.02, label: 0.08, body: 0.0, caption: 0.0}
   leading: {display: 1.0, h1: 1.04, body: 1.3, caption: 1.15}
@@ -105,7 +105,7 @@ documentary:
     number: {family: Inter, weight: 700}
     deva_display: Noto Sans Devanagari
     deva_body: Noto Sans Devanagari
-  sizes: {display: 0.085, h1: 0.07, h2: 0.052, body: 0.04, label: 0.026, caption: 0.046, stat: 0.18}
+  sizes: {display: 0.100, h1: 0.078, h2: 0.052, body: 0.04, label: 0.026, caption: 0.046, stat: 0.18}
   weights: {display: 600, h1: 600, h2: 550, body: 450, label: 600, caption: 550}
   tracking: {display: -0.015, h1: -0.01, label: 0.12, body: 0.0, caption: 0.0}
   leading: {display: 1.05, h1: 1.08, body: 1.3, caption: 1.18}

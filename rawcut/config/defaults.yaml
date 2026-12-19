@@ -45,6 +45,7 @@ analysis:
   transcription_model: {draft: tiny, standard: base, premium: small, master: medium}
 
 review:
+  min_detail_pct: 6  # warn on sustained low-detail frames
   auto_revision_limit: 3
   pass_threshold: 3.5             # mean rubric score needed for creative pass (judgment, not measurement)
   rubric: [narrative_clarity, hook, pacing, clip_selection, visual_continuity, typography, motion_quality,
@@ -63,4 +64,5 @@ learning:
 permissions:
   cloud_upload: false
   paid_generation: false
+  generation_budget_usd: 0
   overwrite_existing: false

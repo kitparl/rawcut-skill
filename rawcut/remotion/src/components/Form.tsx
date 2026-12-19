@@ -1,3 +1,4 @@
+import {contrastInk} from '../themes';
 import React from 'react';
 import type {ElementComponent} from './contract';
 import {stack} from '../themes';
@@ -30,7 +31,7 @@ export const Form: ElementComponent = ({props, theme, el, frame, unit}) => {
         })}
         {props.button ? (
           <div style={{marginTop: 32 * unit, padding: `${18 * unit}px 0`, borderRadius: 14 * unit, textAlign: 'center',
-            backgroundColor: theme.accent, color: theme.name === 'neon-hud' ? '#03140A' : '#FFF', fontFamily: stack(theme, 'body'),
+            backgroundColor: theme.accent, color: contrastInk(theme.accent), fontFamily: stack(theme, 'body'),
             fontWeight: 700, fontSize: 30 * unit}}>{String(props.button)}</div>
         ) : null}
       </Panel>

@@ -1,7 +1,7 @@
 import {getPack, type TypePack} from '../typepacks';
 
 export type Theme = {
-  name: 'mono-dot' | 'neon-hud';
+  name: 'mono-dot' | 'neon-hud' | 'sunset' | 'blueprint' | 'orchid';
   bg: string;
   fg: string;
   muted: string;
@@ -56,9 +56,30 @@ export const neonHud: Theme = {
   dotIcons: true,
 };
 
+const themes: Record<Theme['name'], Theme> = {
+  'mono-dot': monoDot,
+  'neon-hud': neonHud,
+  sunset: {...monoDot, name: 'sunset', bg: '#20100e', fg: '#fff2de', muted: '#d7a389',
+    accent: '#ffac59', problem: '#ff736f', solution: '#bde68a', panel: '#361d19',
+    panelBorder: '#914530', radius: 36, dotIcons: false},
+  blueprint: {...monoDot, name: 'blueprint', bg: '#081c37', fg: '#f2f9ff', muted: '#91b7de',
+    accent: '#63dfff', problem: '#ff8976', solution: '#55eabb', panel: '#102b50',
+    panelBorder: '#38669a', radius: 4, dotIcons: false},
+  orchid: {...neonHud, name: 'orchid', bg: '#190e2e', fg: '#fff5ff', muted: '#b49cce',
+    accent: '#e997ff', problem: '#ff7793', solution: '#7afed6', panel: '#291445',
+    panelBorder: '#6e47a1', glow: 0.35, radius: 24, dotIcons: false},
+};
+
+export const contrastInk = (accent: string) => {
+  const rgb = accent.match(/^#([\da-f]{2})([\da-f]{2})([\da-f]{2})$/i);
+  if (!rgb) return '#fff';
+  const [r, g, b] = rgb.slice(1).map(hex => parseInt(hex, 16));
+  return 0.299 * r + 0.587 * g + 0.114 * b > 145 ? '#0a0b12' : '#fff';
+};
+
 /** Colour theme + type pack: the pack supplies display/body/caption/Devanagari faces, the theme keeps its mono face. */
 export const getTheme = (name: string, accent?: string | null, packName?: string | null): Theme => {
-  const base = name === 'mono-dot' ? monoDot : neonHud;
+  const base = themes[name as Theme['name']] ?? neonHud;
   const t = accent ? {...base, accent, solution: base.name === 'neon-hud' ? accent : base.solution} : base;
   const pack = getPack(packName);
   return {...t, pack, displayWeight: pack.displayWeight,

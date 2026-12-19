@@ -21,6 +21,11 @@ else
   [ -d .venv ] || python3 -m venv .venv
   PIP=".venv/bin/python -m pip install"
 fi
+if [ "$1" = "--vision" ]; then
+  # Local inference only. Verify each download before replacing any previously installed model.
+  "$DIR/.venv/bin/python" scripts/install_vision.py
+  exit 0
+fi
 if [ "$1" = "--denoise" ]; then
   # DeepFilterNet standalone binary (MIT OR Apache-2.0, code + model weights), local AI speech denoise
   case "$(uname -s)-$(uname -m)" in

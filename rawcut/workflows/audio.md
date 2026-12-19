@@ -39,3 +39,5 @@ Craft rules:
 
 Tool note (recorded workaround): the final AAC encode uses AudioToolbox `aac_at` when available because the
 native ffmpeg 9.1 `aac` encoder produced +6.6 dBTP overshoots on a transient; QC still verifies every file.
+
+See [licensed tracks and effects](studio.md#footage-and-audio) for library selection and local denoise.

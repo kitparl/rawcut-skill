@@ -95,7 +95,7 @@ def resolve(ws, path: str | Path, kind: str) -> dict:
     row = {k: data.get(k) for k in COLUMNS}
     row.update(path=path, kind=kind, source=data.get("source") or UNKNOWN, license=data.get("license") or UNKNOWN,
                pageURL=data.get("pageURL") or data.get("url"))
-    for key in ("user_id", "tags", "rendition", "fetched_at", "synthetic"):
+    for key in ("user_id", "tags", "rendition", "fetched_at", "synthetic", "vfx", "font", "model", "estimated_usd"):
         if key in data:
             row[key] = data[key]
     if str(row["source"]).lower() in ("freesound", "freesound.org"):
@@ -185,6 +185,9 @@ def manifest(ws, tl: dict, render_report: dict | None = None) -> dict:
     for path, kind in _assets(tl, render_report):
         if path not in rows:
             rows[path] = resolve(ws, path, kind)
+            font = rows[path].get("font")
+            if rows[path].get("vfx") and font == "assets/fonts/Poppins/Poppins-Black.ttf":
+                rows[font] = resolve(ws, font, "font")
     for shot in tl.get("provenance", {}).get("stock_shots", []):
         if shot["path"] in rows:
             rows[shot["path"]]["query"] = shot["query"]

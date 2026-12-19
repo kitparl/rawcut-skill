@@ -1,3 +1,4 @@
+import {contrastInk} from '../themes';
 import React from 'react';
 import type {ElementComponent} from './contract';
 import {stack} from '../themes';
@@ -31,7 +32,7 @@ export const Chat: ElementComponent = ({props, theme, el, frame, unit}) => {
               <div style={{padding: `${16 * unit}px ${22 * unit}px`, borderRadius: 26 * unit,
                 borderBottomRightRadius: me ? 8 * unit : 26 * unit, borderBottomLeftRadius: me ? 26 * unit : 8 * unit,
                 backgroundColor: me ? theme.accent : (theme.name === 'neon-hud' ? 'rgba(232,255,241,0.08)' : '#1C1C1F'),
-                color: me ? (theme.name === 'neon-hud' ? '#03140A' : '#FFFFFF') : theme.fg,
+                color: me ? (contrastInk(theme.accent)) : theme.fg,
                 fontFamily: stack(theme, 'body'), fontWeight: 500, fontSize: 32 * unit, lineHeight: 1.3}}>{m.text}</div>
             </div>
           );

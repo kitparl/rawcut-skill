@@ -6,7 +6,7 @@ title: "Race condition in 60 seconds"
 output: {profile: vertical, fps: 30, platform: instagram_reels}
 explainer:
   series: default            # brand.yaml series key (theme comes from the series)
-  # theme: mono-dot          # optional override: mono-dot | neon-hud
+  # theme: mono-dot          # optional override: mono-dot | neon-hud | sunset | blueprint | orchid
   # type_pack: clean-creator  # bold-viral | clean-creator | editorial | hype (default: guessed from content)
   # Optional header switches, all off by default. Enable only requested fields.
   # branding: {name: true, handle: true, episode: false, progress: false}

@@ -4,6 +4,6 @@ handle: "@yourhandle"
 series:
   default:
     name: "YOUR SERIES"
-    theme: neon-hud        # mono-dot | neon-hud
+    theme: neon-hud        # mono-dot | neon-hud | sunset | blueprint | orchid
     # branding: {name: false, handle: false, episode: false, progress: false}
     # accent: "#39FF88"    # optional color override

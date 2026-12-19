@@ -10,7 +10,7 @@ const Atmosphere: React.FC<{theme: Theme; scene?: Scene}> = ({theme, scene}) => 
   const {fps, width, height} = useVideoConfig();
   const drift = Math.sin(frame / fps * 0.48);
   const col = stateColor(theme, scene?.state ?? 'neutral');
-  const hero = scene?.elements.some(e => e.type === 'title_card' && e.box.h > 0.2);
+  const hero = frame < (scene?.heroUntil ?? 0) || scene?.elements.some(e => e.type === 'title_card' && e.box.h > 0.2);
   const technical = scene?.elements.some(e => ['diagram', 'terminal', 'code_card', 'line_chart', 'bar_chart'].includes(e.type));
   const pitch = Math.min(width, height) / 26;
   const side = scene?.state === 'problem' ? 94 : 6;
