@@ -3,11 +3,11 @@
 ui        one short sound on each element's entrance (never on exits)
 ambience  a loop for exactly the span a world element (weather / mover / place) is on screen
 bed       a very quiet mood pad per scene: problem = tense, solution = bright, otherwise neutral
-Levels are relative to the voice: ui -22 dB, ambience -28 dB, bed -30 dB, all shifted by `level`.
+Levels are relative to the voice (the mixer puts it at -18 LUFS): ui -18 dB, ambience -24 dB, bed -19 dB, all shifted by `level`.
 """
 from __future__ import annotations
 
-UI_GAIN, AMB_GAIN, BED_GAIN = -22.0, -28.0, -30.0
+UI_GAIN, AMB_GAIN, BED_GAIN = -18.0, -24.0, -19.0    # the bed is also ducked ~10 dB under the voice
 COLLAPSE_FRAMES = 6
 BED_XFADE_S = 0.5          # beds overlap the next scene by this much: their fades cross instead of dipping to silence
 JOIN_FRAMES = 2            # same ambience in back-to-back elements/scenes plays as one continuous cue

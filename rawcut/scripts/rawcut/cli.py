@@ -489,7 +489,14 @@ def cmd_voice(args):
     from .voice.edit import build_clean_voice
     ws = _ws(args)
     p = _proj(ws, args)
-    if args.asset:
+    joined = None
+    if args.take:
+        from .voice.takes import join_takes
+        if args.asset:
+            raise StudioError("E_VALIDATION", "use --asset or --take, not both")
+        joined = join_takes(ws, p, [_transcript_asset(ws, p, t) for t in args.take])
+        aid = joined["asset_id"]
+    elif args.asset:
         aid = _transcript_asset(ws, p, args.asset)
     else:
         d = ws.project_state_dir(p) / "transcripts"
@@ -497,12 +504,19 @@ def cmd_voice(args):
                       if not (read_json(f) or {}).get("derived_from")}) if d.is_dir() else []
         if len(ids) != 1:
             raise StudioError("E_VALIDATION" if ids else "E_NOT_FOUND", f"{len(ids)} transcribed original takes in {p}",
-                              "pass --asset <id or path>" if ids else f"run: rawcut analyze -p {p} --transcribe")
+                              "pass --asset <id or path>, or --take once per take to join them" if ids else
+                              f"run: rawcut analyze -p {p} --transcribe")
         aid = ids[0]
     r = build_clean_voice(ws, p, aid, denoise=args.denoise, approve=args.approve or [], reject=args.reject or [],
                           restore=args.restore or [])
     lines = [f"clean voice: {r['asset']}  ({r['duration_s']}s, {r['removed_s']}s removed; original untouched)",
              f"denoise: {'applied (DeepFilterNet)' if r['denoise']['applied'] else 'not applied'} — {r['denoise']['reason']}"]
+    if joined:
+        r["joined"] = joined
+        lines[0:0] = [f"joined {len(joined['takes'])} takes: {joined['asset']}"] + [
+            f"  {t['at']:7.2f}s  {t['path']}" + ("" if t["channel"] == "both" else
+                                                f"  (only the {t['channel']} mic: L+R would cancel)")
+            for t in joined["takes"]]
     if r["denoise"].get("warning"):
         lines.append(f"WARNING: {r['denoise']['warning']}")
     lines.append(" #  kind     from    to      status    note")
@@ -749,6 +763,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--dry-run", action="store_true", help="write props and print the command; don't start it")
     p = P("voice", cmd_voice, "clean a recorded voiceover: AI denoise when noisy, cut pauses/fillers, ask about retakes")
     p.add_argument("--asset", help="original take (id or path; default: the only transcribed original)")
+    p.add_argument("--take", action="append", help="join several transcribed takes in this order (repeat per take)")
     p.add_argument("--denoise", choices=["auto", "on", "off"], default="auto")
     p.add_argument("--approve", type=int, action="append", help="cut this repeated line (#)")
     p.add_argument("--reject", type=int, action="append", help="keep this repeated line (#)")

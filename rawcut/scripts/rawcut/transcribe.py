@@ -6,6 +6,7 @@ weights from Hugging Face into .studio/cache/models (weights only, no user data 
 from __future__ import annotations
 
 import re
+from pathlib import Path
 
 from .errors import E_TOOL_MISSING, StudioError
 from .jsonio import now_iso, read_json, write_json
@@ -31,14 +32,15 @@ def _run_worker(src: str, model: str, language: str | None, models_dir: str, tim
     import json
     import os
     import sys
-    from pathlib import Path
+
 
     from . import proc
     scripts_dir = str(Path(__file__).resolve().parents[1])
     env = dict(os.environ, PYTHONPATH=scripts_dir + os.pathsep + os.environ.get("PYTHONPATH", ""))
     from . import tools
+    from .voice.mono import mono_args
     args = json.dumps({"src": src, "model": model, "language": language, "models_dir": models_dir,
-                       "ffmpeg": tools.ffmpeg_path()})
+                       "ffmpeg": tools.ffmpeg_path(), "mono": mono_args(Path(src))})
     r = proc.run([sys.executable, "-m", "rawcut.transcribe", args], timeout=timeout, check=False, env=env)
     if r.returncode != 0:
         raise StudioError("E_PROCESS", "transcription worker failed", "see details",
@@ -54,7 +56,7 @@ def _worker_main(argv: list[str]) -> int:
     import numpy as np
     from faster_whisper import WhisperModel
     # decode with our ffmpeg (not PyAV): consistent across PyAV versions and containers
-    pcm = subprocess.run([a["ffmpeg"], "-hide_banner", "-v", "error", "-i", a["src"], "-vn", "-ac", "1", "-ar", "16000",
+    pcm = subprocess.run([a["ffmpeg"], "-hide_banner", "-v", "error", "-i", a["src"], "-vn", *a["mono"], "-ar", "16000",
                           "-f", "f32le", "-"], stdout=subprocess.PIPE, stderr=subprocess.PIPE, check=True).stdout
     audio = np.frombuffer(pcm, dtype=np.float32).copy()
     m = WhisperModel(a["model"], device="cpu", compute_type="int8", download_root=a["models_dir"])
@@ -93,7 +95,7 @@ def transcribe_asset(ws, project: str, asset: dict, *, model: str = "base", lang
     if not transcription_available():
         raise StudioError(E_TOOL_MISSING, "faster-whisper not installed", "run setup.sh --with-asr")
     import os
-    from pathlib import Path
+
     models_dir = Path(os.environ.get("RAWCUT_MODELS_DIR") or ws.cache_dir / "models")
     models_dir.mkdir(parents=True, exist_ok=True)
     src = ws.abs(asset["path"])

@@ -13,6 +13,7 @@ import numpy as np
 from .. import proc
 from ..config import skill_path
 from ..tools import ffmpeg_path
+from .mono import mono_args
 
 SR, FRAME = 48000, 2400            # 50 ms frames
 NOISY_FLOOR_DB, MIN_SNR_DB = -50.0, 25.0
@@ -24,14 +25,14 @@ def deepfilter_path() -> Path | None:
     return p if p.exists() else (Path(shutil.which("deep-filter")) if shutil.which("deep-filter") else None)
 
 
-def _to_wav48(src: Path, dst: Path) -> Path:
-    proc.run([ffmpeg_path(), "-v", "error", "-y", "-i", str(src), "-ac", "1", "-ar", str(SR), "-c:a", "pcm_s16le",
-              str(dst)], timeout=600)
+def to_wav48(src: Path, dst: Path) -> Path:
+    proc.run([ffmpeg_path(), "-v", "error", "-y", "-i", str(src), "-vn", *mono_args(src), "-ar", str(SR), "-c:a",
+              "pcm_s16le", str(dst)], timeout=600)
     return dst
 
 
 def measure_noise(path: Path) -> dict:
-    r = proc.run([ffmpeg_path(), "-v", "error", "-i", str(path), "-ac", "1", "-ar", str(SR), "-f", "f32le", "-"],
+    r = proc.run([ffmpeg_path(), "-v", "error", "-i", str(path), "-vn", *mono_args(path), "-ar", str(SR), "-f", "f32le", "-"],
                  timeout=600)
     x = np.frombuffer(r.stdout, dtype=np.float32)
     n = max(1, len(x) // FRAME)
@@ -56,11 +57,11 @@ def denoise(src: Path, dst: Path, mode: str = "auto") -> dict:
     dst.parent.mkdir(parents=True, exist_ok=True)
     binary = deepfilter_path() if want else None
     if not want or binary is None:
-        _to_wav48(src, dst)
+        to_wav48(src, dst)
         return {"applied": False, "engine": None, "reason": reason, "noise": noise,
                 "warning": f"AI denoise wanted but not installed: {SETUP_HINT}" if want else None}
     with tempfile.TemporaryDirectory(prefix="rawcut_df_") as td:
-        tin = _to_wav48(src, Path(td) / "in.wav")
+        tin = to_wav48(src, Path(td) / "in.wav")
         out_dir = Path(td) / "out"
         out_dir.mkdir()
         proc.run([str(binary), str(tin), "-o", str(out_dir)], timeout=1800)
@@ -68,9 +69,9 @@ def denoise(src: Path, dst: Path, mode: str = "auto") -> dict:
         if not produced.exists():
             outs = list(out_dir.glob("*.wav"))
             if not outs:
-                _to_wav48(src, dst)
+                to_wav48(src, dst)
                 return {"applied": False, "engine": None, "reason": reason, "noise": noise,
                         "warning": "deep-filter produced no output; recording left as is"}
             produced = outs[0]
-        _to_wav48(produced, dst)
+        to_wav48(produced, dst)
     return {"applied": True, "engine": "deepfilternet", "reason": reason, "noise": noise, "warning": None}

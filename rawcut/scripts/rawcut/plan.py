@@ -333,7 +333,9 @@ class Compiler:
                                   "tl_in": a_in, "tl_out": a_out, "speed": sp,
                                   "gain_db": float(opts.get("gain_db", 0.0)),
                                   "fade_in": max(0.012, T.frames_to_sec(tr_frames, fps)) if True else 0.012,
-                                  "fade_out": 0.012})
+                                  "fade_out": 0.012,
+                                  **({"bus": {"dialogue": "speech", "footage": "footage"}[opts["as"]]}
+                                     if opts.get("as") in ("dialogue", "footage") else {})})
                     if tr_frames and len(audio) >= 2 and audio[-2].get("linked") == video[-2]["id"]:
                         audio[-2]["fade_out"] = max(audio[-2]["fade_out"], T.frames_to_sec(tr_frames, fps))
                 elif c.get("speed_ramp") and aud != "mute":

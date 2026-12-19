@@ -13,7 +13,7 @@ from pathlib import Path
 from . import licenses, proc, tools
 from . import timeline as T
 from .analyze import contact_sheet, fmt_tc, waveform_png
-from .audio import measure
+from .audio import balance_findings, measure
 from .errors import E_VALIDATION, StudioError
 from .jsonio import now_iso, read_yaml, write_json
 from .probe import probe, verify_decodable
@@ -185,6 +185,11 @@ def technical_qc(ws, project: str, tl: dict, out: Path, render_report: dict | No
                 unexpected_sil.append([round(s0, 2), round(s1, 2)])
         ck.add("T14", "no unexpected silence under music/VO", "pass" if not unexpected_sil else "fail", "minor",
                unexpected_sil or None)
+        bal = (((render_report or {}).get("audio") or {}).get("mix") or {}).get("balance")
+        if bal:
+            bad = balance_findings(bal)
+            ck.add("T17", "layer balance against the voice", "pass" if not bad else "fail", "minor", bad or None,
+                   evidence=str(bal))
     a_dur = None
     rs = proc.run([tools.ffprobe_path(), "-v", "error", "-select_streams", "a:0", "-show_entries", "stream=duration",
                    "-of", "csv=p=0", str(out)], timeout=60, check=False)

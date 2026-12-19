@@ -746,7 +746,7 @@ def test_ui_cue_on_entrance_frame():
     assert (cues["t"]["name"], cues["t"]["inF"]) == ("boom", 40)
     assert (cues["c"]["name"], cues["c"]["inF"]) == ("whoosh", 90)
     assert (cues["n"]["name"], cues["n"]["inF"]) == ("ding", 120)
-    assert all(c["kind"] == "ui" and c["gain_db"] == -22 for c in cues.values())
+    assert all(c["kind"] == "ui" and c["gain_db"] == -18 for c in cues.values())
 
 
 def test_terminal_types_and_diagram_edges_zip():
@@ -770,7 +770,7 @@ def test_ambience_spans_visibility():
     assert (cues["r"]["name"], cues["r"]["inF"], cues["r"]["outF"], cues["r"]["kind"]) == ("rain", 30, 330, "ambience")
     assert (cues["tr"]["name"], cues["tr"]["inF"], cues["tr"]["outF"]) == ("train", 60, 150)   # arrives after 3 s
     assert cues["city"]["name"] == "traffic" and "f" not in cues
-    assert cues["r"]["gain_db"] == -28
+    assert cues["r"]["gain_db"] == -24
 
 
 def test_bed_follows_scene_state():
@@ -779,7 +779,7 @@ def test_bed_follows_scene_state():
                  {"id": "b", "from": 200, "to": 600, "state": "solution", "elements": []}])
     beds = [c for c in sound_cues(p, {}) if c["kind"] == "bed"]
     assert [(c["name"], c["inF"], c["outF"], c["gain_db"]) for c in beds] == [
-        ("bed_problem", 0, 215, -30), ("bed_solution", 200, 600, -30)]       # 0.5 s crossfade overlap
+        ("bed_problem", 0, 215, -19), ("bed_solution", 200, 600, -19)]       # 0.5 s crossfade overlap
 
 
 def test_simultaneous_cues_collapse():
@@ -799,7 +799,7 @@ def test_overrides_disable_cues():
     assert "t" not in names and names["c"] == "pop"
     assert sound_cues(p, {"ui": False, "ambience": False, "bed": False}) == []
     loud = sound_cues(p, {"level": 3})
-    assert all(c["gain_db"] in (-19, -25, -27) for c in loud)
+    assert all(c["gain_db"] in (-15, -21, -16) for c in loud)
 
 
 def test_compile_carries_sound_settings():

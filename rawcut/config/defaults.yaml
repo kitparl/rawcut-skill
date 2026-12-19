@@ -22,8 +22,8 @@ audio:
   music_gain_db: -12
   ducking:
     enabled: true
-    threshold: 0.03               # sidechain threshold (linear)
-    ratio: 6
+    threshold: 0.05               # sidechain threshold (linear); the voice sits at -18 LUFS when it gets here
+    ratio: 3                      # about 5-6 dB of dip: the music stays present under speech
     attack_ms: 20
     release_ms: 450
 

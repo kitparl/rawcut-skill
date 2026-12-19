@@ -19,7 +19,7 @@ from pathlib import Path
 
 from . import __version__, proc, tools
 from . import timeline as T
-from .audio import build_mix_cmd, normalize
+from .audio import mix_timeline, normalize
 from .color import grade_filters, normalize_filters
 from .config import quality as quality_profile
 from .errors import E_EXISTS, E_MISSING_MEDIA, E_RENDER, StudioError
@@ -345,7 +345,7 @@ class Renderer:
         clips = self.tl["tracks"].get("audio", [])
         shas = sorted({(self._assets.get(a["asset_id"]) or {}).get("sha256", a["path"]) for a in clips})
         key = sha256_obj({"clips": clips, "settings": self.tl.get("audio_settings"), "fmt": self.tl["format"],
-                          "shas": shas, "v": 4})[:24]
+                          "shas": shas, "v": 5})[:24]
         mixed = self.seg_dir / f"mix_{key}.wav"
         normed = self.seg_dir / f"mixn_{key}.wav"
         meta_p = self.seg_dir / f"mixn_{key}.json"
@@ -353,8 +353,7 @@ class Renderer:
             meta = read_json(meta_p)
             meta["cache_hit"] = True
             return normed, meta
-        cmd, info = build_mix_cmd(self.ws, self.tl, mixed)
-        proc.run(cmd, timeout=self.cfg["engine"]["render_timeout_s"])
+        info = mix_timeline(self.ws, self.tl, mixed, timeout=self.cfg["engine"]["render_timeout_s"])
         loud = (self.tl.get("audio_settings") or {}).get("loudness") or self.cfg["audio"]["loudness"]
         if info.get("silent"):
             shutil.copyfile(mixed, normed)

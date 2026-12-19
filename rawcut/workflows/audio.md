@@ -1,8 +1,17 @@
 # Audio — dialogue first, music second, effects with intent
 
 Signal flow built by the engine (`scripts/rawcut/audio.py`):
-clip placement (trim, tempo, gain, fades, delay, pad) → **speech bus** (dialogue + VO, cleanup) → **music bus**
-sidechain-ducked by speech → **SFX bus** → sum → two-pass **loudnorm** (linear when possible) → measured again in QC.
+clip placement (trim, tempo, gain, fades, delay, pad) → **speech bus** (dialogue + VO, brought to −18 LUFS, cleanup) →
+**music bus** ducked by speech → **footage bus** (gently ducked, no cleanup) → **SFX bus** → sum → one constant gain +
+true-peak limiter → measured again in QC.
+
+- `gain_db` of music/sfx is **relative to the voice**: a quiet recording no longer changes the balance.
+- Footage sound that plays under a voiceover goes to the footage bus by itself. Force it per V1 clip with
+  `audio: {as: footage}` or `{as: dialogue}` (someone on camera speaks while a VO also runs).
+- QC T17 compares layers while the voice speaks: music 10–26 LU under it, SFX peaks not above voice peaks.
+- **Never fold a voice to mono with `-ac 1` or join takes with your own ffmpeg command.** Phones record two mics up to
+  1 ms apart and L+R cancels 7–10 dB of the speech range. `rawcut voice` picks the good mic; several takes:
+  `$R voice -p P --take 01.m4a --take 02.m4a` (matched loudness, merged transcript).
 
 Plan controls:
 ```yaml
@@ -12,7 +21,7 @@ audio:
   voiceover: [{asset: Voiceovers/vo.wav, at: "@hook+0.2"}]
   sfx:    [{asset: SFX/whoosh.wav, at: "@b-0.1", gain_db: -10}]
   loudness: {integrated_lufs: -14, true_peak_db: -1.0}   # starting point; set per platform/brand
-  ducking: {threshold: 0.03, ratio: 6, attack_ms: 20, release_ms: 450}
+  ducking: {threshold: 0.05, ratio: 3, attack_ms: 20, release_ms: 450}
 ```
 Per V1 clip: `audio: mute | own | {gain_db, lead, lag}` — `lead` = J-cut (sound arrives before picture),
 `lag` = L-cut. Transitions crossfade linked audio automatically; hard cuts get 12 ms de-click fades.

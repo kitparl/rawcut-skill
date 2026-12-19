@@ -45,7 +45,7 @@ Every pack has a Devanagari face (Poppins / Noto Serif Devanagari / Baloo 2); QC
    use `$R tts` (macOS `say`, synthetic, **disclosed**), then re-time when the real VO arrives.
 2. `$R ingest -p P` → `$R analyze -p P --transcribe --language hi` (model ≥ small writes Devanagari; the engine
    converts it to Roman Hinglish with `config/hinglish_glossary.yaml` + `03_MISC_ASSETS/glossary.yaml`).
-2b. **Clean the voice:** `$R voice -p P` → AI denoise when the take is noisy (DeepFilterNet, local; `--denoise
+2b. **Clean the voice:** `$R voice -p P` (several takes: `--take A --take B …`, in order; never join them by hand) → AI denoise when the take is noisy (DeepFilterNet, local; `--denoise
    on|off` to force), pauses > 0.6 s shortened to 0.25 s and pure fillers (umm/uh/hmm/aa) cut automatically —
    never "matlab/like/basically". Lines said twice are **questions for the user**: show both versions, then
    `--approve N` (cut the first) or `--reject N` (keep both). `--restore N` undoes an automatic cut. The original
@@ -93,7 +93,7 @@ Every build adds sounds timed to the picture — no extra plan lines:
 - **Ambience** for exactly the visible span: rain, wind (snow = soft wind), train, engine (car/bus/truck/bike),
   jet (plane), traffic (city/station).
 - **Mood bed** per scene: `bed_problem` (tense) / `bed_solution` (bright) / `bed_neutral`, very quiet, ducked.
-- Levels vs the voice: UI −22 dB, ambience −28, bed −30; the voice stays on top (tested ≤ 1.5 LU change).
+- Levels vs the voice: UI −18 dB, ambience −24, bed −19 (then ducked; about 22 LU under); the voice stays on top (tested ≤ 1.5 LU change).
 - Chat control: "sounds band karo" → `sound: {ui: false, ambience: false, bed: false}`; "music mat daalo" →
   `bed: false`; "thoda kam" → `level: -2`; one element → `sfx: off` or `sfx: <name>` (`rawcut sound list`).
 - All sounds are synthesized by rawcut (original, no license). A specific real sound (train horn, temple bell):

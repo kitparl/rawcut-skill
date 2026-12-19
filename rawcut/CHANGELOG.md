@@ -1,6 +1,14 @@
 # Changelog
 
 ## Unreleased
+- Audio: stereo phone recordings are folded to mono without cancelling the two mics (was 7-10 dB lost at 500 Hz-2 kHz).
+- `rawcut voice --take A --take B`: join takes with matched loudness and a merged transcript.
+- Loudness is one constant gain plus a true-peak limiter; loudnorm's dynamic mode no longer rides the mix.
+- The voice is brought to -18 LUFS before mixing, so music/SFX gains are relative to it. Default ducking is
+  gentler (0.05, 3:1). Explainer levels: UI -18, ambience -24, bed -19 dB.
+- Footage sound under a voiceover has its own bus: no dialogue cleanup, and it no longer ducks the music.
+- Pause cuts follow the audio, not only ASR word times, so word endings are not chopped.
+- QC T17 checks music, footage and SFX against the voice.
 - Explainers start with a clear frame. Series name, handle, episode and segmented progress are independently
   optional in `branding`. New builds reclaim unused header space.
 - Simultaneous elements without slots arrange in rows or columns. Weather and unlabelled city backdrops can

@@ -10,12 +10,14 @@ import copy
 import tempfile
 from pathlib import Path
 
+import numpy as np
+
 from .. import proc
 from ..errors import E_NOT_FOUND, E_VALIDATION, StudioError
 from ..jsonio import read_json, read_yaml, sha256_obj, write_json, write_yaml
 from ..tools import ffmpeg_path
 from ..transcribe import load_transcript
-from .cuts import active, plan_cuts
+from .cuts import HOP_S, active, plan_cuts, snap_pauses
 from .noise import denoise
 
 XFADE_S = 0.015
@@ -36,6 +38,15 @@ def remap(t: float, removed: list[tuple[float, float]], xfade: float = XFADE_S) 
             return None
         shift += (b - a) + xfade
     return round(t - shift, 4)
+
+
+def _levels(wav: Path) -> np.ndarray:
+    """dBFS per HOP_S frame of a 48 kHz mono WAV."""
+    x = np.frombuffer(proc.run([ffmpeg_path(), "-v", "error", "-i", str(wav), "-f", "f32le", "-"], timeout=600).stdout,
+                      dtype=np.float32)
+    n = round(48000 * HOP_S)
+    k = len(x) // n
+    return 20 * np.log10(np.sqrt((x[: k * n].reshape(k, n) ** 2).mean(axis=1)) + 1e-9)
 
 
 def _kept(removed: list[tuple[float, float]], duration: float) -> list[tuple[float, float]]:
@@ -129,13 +140,14 @@ def build_clean_voice(ws, project: str, asset_id: str, *, denoise: str = "auto",
     sp.parent.mkdir(parents=True, exist_ok=True)
     write_json(sp, state)
 
-    removed = active(cuts)
     out_dir = ws.misc_dir(project) / "voice"
     out_dir.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix="rawcut_voice_") as td:
         dn = Path(td) / "den.wav"
         dres = denoise_fn(ws.abs(src["path"]), dn, denoise)
-        key = sha256_obj({"src": src["sha256"], "removed": removed, "xfade": XFADE_S, "denoised": dres["applied"]})[:8]
+        removed = active(snap_pauses(cuts, _levels(dn)))
+        key = sha256_obj({"src": src["sha256"], "removed": removed, "xfade": XFADE_S, "denoised": dres["applied"],
+                          "v": 2})[:8]
         dst = out_dir / f"{Path(src['path']).stem}_clean_{key}.wav"
         if not dst.exists():
             tmp = dst.with_name(f".{dst.stem}.tmp.wav")

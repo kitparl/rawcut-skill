@@ -14,6 +14,7 @@ import numpy as np
 
 from .. import proc
 from ..tools import ffmpeg_path
+from ..voice.mono import mono_args
 from .words import Word
 
 SR, HOP = 16000, 160          # 10 ms frames
@@ -22,7 +23,7 @@ MIN_WORDS = 20
 
 
 def _rms_db(audio: Path) -> np.ndarray:
-    r = proc.run([ffmpeg_path(), "-v", "error", "-i", str(audio), "-ac", "1", "-ar", str(SR), "-f", "f32le", "-"],
+    r = proc.run([ffmpeg_path(), "-v", "error", "-i", str(audio), "-vn", *mono_args(audio), "-ar", str(SR), "-f", "f32le", "-"],
                  timeout=600)
     x = np.frombuffer(r.stdout, dtype=np.float32)
     n = len(x) // HOP
