@@ -34,3 +34,11 @@ brew install ffmpeg-full fribidi && cd rawcut && ./setup.sh && cd .. && ./instal
 #   "Make a premium 30-second reel from Project_A. Hindi captions, clean typography."
 ```
 See [setup](rawcut/README.md), the [review and production guide](rawcut/workflows/studio.md) and [test status](BUILD_STATUS.md).
+
+## License
+
+The code is [MIT](LICENSE) licensed. Third-party parts keep their own terms:
+
+- Bundled fonts, sounds, icons and map data: [asset licenses](rawcut/assets/LICENSES.md). Some music requires attribution.
+- [Remotion](https://www.remotion.dev/license) is free for individuals and companies of up to 3 people. Larger companies need a company license.
+- Optional models and tools downloaded by `setup.sh` are listed in the same asset licenses file. The local voice tools depend on GPL-3.0 components.
