@@ -17,6 +17,7 @@ from ..jsonio import dumps, read_json, read_jsonl
 from ..paths import SKILL_DIR
 from . import actions, index, media
 from .common import DIST, check, lock, safe
+from .editor import Editor
 
 READ = {
     "qc",
@@ -61,6 +62,7 @@ class Studio(ThreadingHTTPServer):
         self.stopping = threading.Event()
         self.dirty = threading.Event()
         self.jobs, self.pending, self.sheets = [], {}, {}
+        self.editor = Editor(self)
         self.data, self.files, self.payload, self.error = {}, {}, None, None
         self.active = time.time()
         try:
@@ -238,7 +240,9 @@ class Handler(BaseHTTPRequestHandler):
                     not any(j["name"] == "Import & ingest" and not j.get("end") for j in s.jobs),
                     "An upload is active",
                 )
-                with lock(s.ws, wait=False):
+                with s.editor.guard, lock(s.ws, wait=False):
+                    check(not s.editor.project, "An editor job is active")
+                    s.stopping.set()
                     self.reply(b"Rawcut Studio")
                     threading.Thread(target=s.shutdown, daemon=True).start()
                 return
@@ -268,6 +272,8 @@ class Handler(BaseHTTPRequestHandler):
             b = json.loads(raw)
             json.dumps(b, allow_nan=False, ensure_ascii=False).encode()
             check(isinstance(b, dict))
+            if route == "editor":
+                return self.reply(s.editor.request(b))
 
             def call():
                 with nullcontext() if route in READ else lock(s.ws, wait=route in HEAVY):

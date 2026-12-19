@@ -344,3 +344,142 @@ def test_theme_is_optional_and_preserves_workspace_default(ws):
             assert read_json(path)["theme"] == theme
         with pytest.raises(HTTPError):
             req("settings", {**prefs, "theme": "invalid"})
+
+
+def test_editor_pipeline(ws, monkeypatch):
+    from rawcut.dashboard import editor
+
+    ops.new_project(ws, "P")
+    ops.new_project(ws, "Other")
+    models = ws.cache_dir / "models"
+    models.mkdir(exist_ok=True)
+    (models / "blob").write_bytes(b"fixture")
+    (models / "model.bin").symlink_to("blob")
+    clip = ws.raw_dir("P") / "test.mp4"
+    _ff(
+        "-f",
+        "lavfi",
+        "-i",
+        "testsrc2=s=320x240:r=24:d=3",
+        "-f",
+        "lavfi",
+        "-i",
+        "sine=d=3",
+        "-c:v",
+        "libx264",
+        "-c:a",
+        "aac",
+        clip,
+    )
+    calls = []
+
+    def fake(payload, cancel):
+        calls.append(payload)
+        plan = {
+            "project": "P",
+            "output": {"profile": "landscape", "fps": 24},
+            "video": [{"asset": ws.rel(clip), "in": 0, "out": 2}],
+        }
+        if payload["mode"] == "feedback":
+            return {"reply": "Shorter", "changes": [{"path": ["video", 0, "out"], "value": 1.5}]}, {}, 0
+        return {"reply": "OK", "plan": plan}, {}, 0
+
+    monkeypatch.setattr(editor, "ask", fake)
+    with running(ws) as (s, req):
+
+        def call(action="status", **options):
+            return json.load(req("editor", dict(project="P", action=action, **options)))
+
+        def run(mode, **options):
+            call("start", mode=mode, message="cut", **options)
+            for _ in range(900):
+                status = call()
+                if not status["active"]:
+                    return status["history"][-1]
+                time.sleep(0.1)
+            pytest.fail("timeout")
+
+        with pytest.raises(HTTPError):
+            call("start", mode="shell")
+        with pytest.raises(HTTPError):
+            call("start", mode="feedback")
+        assert run("chat")["reply"] == "OK"
+        assert Versions(ws, "P").latest() is None
+        first = run("edit")
+        assert "error" not in first, first
+        assert first["version"] == 1 and (ws.root / first["output"]).is_file()
+        s.scan()
+        f = next(f for f in s.files.values() if f["render"])
+        req(
+            "comment",
+            {
+                "project": "P",
+                "file": f["id"],
+                "text": "Shorten it",
+                "category": "General",
+                "priority": "Normal",
+                "seconds": 0.2,
+            },
+        )
+        second = run("feedback", version=1, file=f["id"])
+        assert "error" not in second, second
+        assert calls[-1]["open_comments"][0]["text"] == "Shorten it"
+        assert Versions(ws, "P").get(2)["parent"] == 1
+        assert "Approve" in run("export", version=2)["error"]
+        assert json.load(req("editor", {"action": "status", "project": "Other"}))["history"] == []
+        assert len(calls) == 3
+        Versions(ws, "P").approve(2, "fixture approval")
+        final = run("export", version=2)
+        assert final.get("delivered") and (ws.root / final["output"]).is_file(), final
+
+
+def test_editor_reject_unsafe_plan():
+    from rawcut.dashboard.editor import validate
+
+    for plan in [
+        {"project": "Other", "video": [{}]},
+        {"video": [{"asset": "../../outside.mp4"}]},
+        {"video": [{"image": "02_REFERENCE_VIDEOS/P/study.png"}]},
+        {"video": [{}], "captions": {"source": "file", "file": ".studio/dashboard.json"}},
+        {"video": [{}], "rights": "personal"},
+    ]:
+        with pytest.raises(ValueError):
+            validate(plan, "P", [])
+
+
+def test_editor_stop(ws, monkeypatch):
+    from concurrent.futures import ThreadPoolExecutor
+    from types import SimpleNamespace
+
+    from rawcut.dashboard import editor
+
+    ops.new_project(ws, "P")
+    waiting = threading.Event()
+
+    def pause(payload, cancel):
+        waiting.set()
+        assert cancel.wait(5)
+        return {"reply": "stale"}, {}, 0
+
+    monkeypatch.setattr(editor, "ask", pause)
+    with ThreadPoolExecutor(1) as pool:
+        studio = SimpleNamespace(
+            ws=ws,
+            data={"projects": [{"name": "P", "intake": {}, "meta": {}, "style": None}]},
+            stopping=threading.Event(),
+            dirty=threading.Event(),
+            files={},
+            log=lambda line: None,
+            submit=lambda name, p, fn: pool.submit(fn),
+        )
+        worker = editor.Editor(studio)
+        body = {"project": "P", "action": "start", "mode": "edit", "message": "trim"}
+        worker.request(body)
+        assert waiting.wait(3)
+        with pytest.raises(ValueError):
+            worker.request(body)
+        worker.request(dict(body, action="stop"))
+    result = worker.request(dict(body, action="status"))
+    assert not result["active"]
+    assert result["history"][-1]["error"] == "Stopped"
+    assert Versions(ws, "P").latest() is None

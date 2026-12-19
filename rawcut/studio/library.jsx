@@ -352,7 +352,7 @@ export function Library({ bucket, p }) {
       {!list.length && (
         <Empty>
           {versions || exports
-            ? "No matching outputs. Render with the Rawcut CLI."
+            ? "No matching outputs. Open AI Editor to create a preview."
             : "Import media or adjust filters to get started."}
         </Empty>
       )}

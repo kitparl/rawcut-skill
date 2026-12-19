@@ -28,6 +28,7 @@ import {
 import { Library, Inspector, Upload, Search, SoundBank, dropped } from "./library";
 import { Review, Compare, Feedback } from "./review";
 import { Settings, Learning, Analytics, Jobs } from "./tools";
+import { Editor } from "./editor";
 const links = {
   Home: "house",
   Projects: "folders",
@@ -245,6 +246,10 @@ function App() {
       <Library key={section} bucket={section} />
     );
   let context = links[section] ? section : "Projects";
+  const edit = () => {
+    if (innerWidth <= 800) setSmall(false);
+    show("editor", { p: project, f: immersive ? renders.find((x) => x.id === id) || f : null });
+  };
   return (
     <Studio.Provider value={value}>
       <div
@@ -272,6 +277,11 @@ function App() {
               <React.Fragment key={k}>
                 {(i === 0 || i === 5 || i === 7) && (
                   <h5>{i === 0 ? "Workspace" : i === 5 ? "Production" : "Insights"}</h5>
+                )}
+                {i === 5 && (
+                  <B i="sparkles" t="AI Editor" run={edit}>
+                    <span>AI Editor</span>
+                  </B>
                 )}
                 <B
                   i={v}
@@ -339,6 +349,11 @@ function App() {
               <span>Search workspace</span>
               <kbd>⌘ K</kbd>
             </B>
+            {project && (
+              <B i="sparkles" t="AI Editor" cls="active" run={edit}>
+                <span>AI Editor</span>
+              </B>
+            )}
             {section === "Home" && (
               <B cls="primary" i="plus" t="Create project" run={() => show("new")}>
                 <span>Create project</span>
@@ -402,9 +417,10 @@ function Brand() {
     </div>
   );
 }
-function Overlays({ kind, p, f, at, render }) {
+function Overlays({ kind, p, f, at, render, mode }) {
   let { close, buttons, projects, data, show, openProject, act } = useStudio(),
     [query, setQuery] = useState("");
+  if (kind === "editor") return <Editor initial={p} file={f} mode={mode} />;
   if (kind === "file") return <Inspector f={data.files.find((x) => x.id === f.id) || f} at={at} />;
   if (kind === "compare") return <Compare f={f} second={render} />;
   if (kind === "search") return <Search />;

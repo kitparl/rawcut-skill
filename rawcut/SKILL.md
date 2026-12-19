@@ -26,7 +26,7 @@ for setup, browser review, user profiles, licensed sound, VFX, analytics and opt
 
 **Rawcut Studio is the primary visual interface** for project management, imports, version comparison,
 feedback, review and exports. Open it with `preview` or `$R dashboard P`. See [Studio](workflows/dashboard.md).
-Keep creative discussion in Claude Code or Codex.
+Use Studio's AI Editor for Claude Code chat, edits, feedback revisions and local renders. For custom code, use Claude Code or Codex directly.
 
 For feedback-driven revisions, including “Review feedback ke according video revise karo”, run
 `$R context -p P` first. Read the latest pending `.studio/projects/P/revision-brief.json` and Markdown,

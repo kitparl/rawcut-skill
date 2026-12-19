@@ -697,6 +697,17 @@ export function Review({ f }) {
           ) : (
             <div>
               <p>{project.brief || "Prepare a brief from open feedback for this render."}</p>
+              {f.registered && (
+                <B
+                  i="sparkles"
+                  run={() => {
+                    stop();
+                    show("editor", { p: project, f, mode: "feedback" });
+                  }}
+                >
+                  Apply feedback with Claude
+                </B>
+              )}
               {project.brief && (
                 <B run={async () => setBrief(await act("briefRead", { project: projectName }))}>
                   Open saved brief

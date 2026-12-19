@@ -49,6 +49,18 @@ for v in (1,2):
       assert.equal(scheme, name === "Light" ? "light" : "dark");
     };
     await expectTheme(page, "Light");
+    await click("AI Editor");
+    const editor = page.locator("dialog");
+    await editor.getByText("What should we change?").waitFor();
+    assert.equal(await editor.getByTitle("Editing project").inputValue(), "Motion Study");
+    await editor.getByTitle("Editor action").selectOption("export");
+    assert.ok(await editor.getByRole("button", { name: "Export final" }).isDisabled());
+    await editor.getByTitle("Editor action").selectOption("feedback");
+    assert.ok(await editor.getByRole("button", { name: "Apply feedback" }).isDisabled());
+    await editor.getByTitle("Editor action").selectOption("edit");
+    await click("Draft a 15-second reel");
+    assert.match(await editor.getByLabel("Message Claude").inputValue(), /15-second/);
+    await click("Close");
     await click("Switch to dark mode");
     await expectTheme(page, "Charcoal");
     await page.locator("nav").getByText("Settings", { exact: true }).click();
