@@ -10,3 +10,6 @@ Video_Editing_Workspace/.studio/**
 samples/*.mp4
 samples/**/*.mov
 samples/*.wav
+
+# personal Claude rules (local only)
+/CLAUDE.md
